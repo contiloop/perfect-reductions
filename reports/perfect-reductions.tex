@@ -1,0 +1,2323 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,libertine}
+\usepackage[libertine]{newtxmath}
+\usepackage[margin=1.03in,headheight=15pt]{geometry}
+\usepackage{microtype,booktabs,enumitem,xcolor,fancyhdr,hyperref}
+\usepackage{tikz}
+\definecolor{ink}{HTML}{133C50}
+\definecolor{link}{HTML}{00685F}
+\definecolor{highlight}{HTML}{9B3E17}
+\hypersetup{colorlinks=true,linkcolor=link,urlcolor=link,citecolor=link,
+pdftitle={When is a balanced floating-point sum reproducible?},
+pdfsubject={Permuting the leaves of a perfect binary tree},
+pdfkeywords={floating-point arithmetic, reproducibility, counting, computational complexity},
+bookmarksnumbered=true}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}Reproducibility of balanced sums}
+\fancyhead[R]{\small\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlist{nosep,leftmargin=1.5em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{sampling}{Proposition (Detecting a second output)}
+\newcommand{\rn}{\operatorname{RN}_p}
+\newcommand{\np}{\mathrm{NP}}
+\newcommand{\cnp}{\mathrm{coNP}}
+\newcommand{\shp}{\#\mathrm P}
+\newcommand{\calY}{\mathcal Y}
+\newcommand{\yes}{\mathsf{yes}}
+\newcommand{\no}{\mathsf{no}}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{2pt}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\color{ink}\fontsize{23}{27}\selectfont\bfseries
+When is a balanced floating-point\\[2pt]sum reproducible?\par}
+\vspace{8pt}
+{\large The complexity of permuting the leaves of a perfect binary tree\par}
+\end{center}
+
+\begin{abstract}\normalsize
+Fix a perfect binary tree and round each addition to nearest with
+ties to even. How much can the final sum depend on the placement of
+the inputs? For $n\ge 2$ positive inputs at precision $p\ge 2$, the
+number of distinct sums is at most $2\log_2 n$, and its maximum has
+order $\log n$ at every precision. Yet deciding whether all permutations
+give the same sum is strongly $\cnp$-complete, even for polynomially
+bounded integers with $p=O(\log n)$. We prove that every placement
+attaining a prescribed extremum must solve a partition problem.
+Counting labeled permutations with a specified sum is $\shp$-complete
+under reductions with two nonadaptive queries. We also determine how rare an attainable
+sum can be under uniform permutations. The largest negative logarithm
+of its probability has order $n\min\{\log n,p+\log\log n\}$.
+At fixed precision we give a quasipolynomial algorithm for free
+permutations with unrestricted exponents. If the permitted moves are
+independent swaps along a prescribed matching, reproducibility is
+$\cnp$-complete even at three bits with only two distinct input values.
+\end{abstract}
+
+\section{Introduction}
+A parallel reduction may use the same communication tree on every run
+while the data assigned to its leaves change. Suppose the verifier
+knows the input multiset and the tree before the data are distributed.
+Can it certify that every placement gives the same sum? How much
+evidence does it gain if a thousand random placements agree?
+
+For a four-leaf example, let $H=2^p$ at binary precision $p\ge4$,
+including the leading bit. Write $\oplus$ for addition rounded to
+nearest with ties to even. Consecutive floats in $[H,2H)$ differ
+by two. There are just three ways to pair the labels of $H,1,1,4$.
+Two pairings put $H$ next to a unit, and the third pairs it with four.
+\[
+\begin{aligned}
+ (H\oplus1)\oplus(1\oplus4)&=H\oplus5=H+4,\\
+ (H\oplus4)\oplus(1\oplus1)&=(H+4)\oplus2=H+6.
+\end{aligned}
+\]
+The exact total is $H+6$. Under a uniform permutation the first
+answer occurs with probability $2/3$. The tree is identical in
+both computations.
+
+More generally, on a perfect tree of height $h$ every input participates
+in $h$ internal sums. For positive inputs, writing $S_v$ for the exact
+subtotal at $v$ gives
+\begin{equation}\label{eq:proxy}
+ \sum_{v\ {\rm internal}}|S_v|=h\sum_i x_i
+\end{equation}
+for \emph{every} layout. The first-order cost used to choose a summation
+tree~\cite{kao} is constant on the entire search space.
+
+\subsection{What the verifier knows}
+Let $n=2^h$ and let $X$ consist of $n$ labeled positive binary
+floating-point numbers with $p\ge2$ significand bits. Equal values
+retain distinct labels. The leaves of a perfect binary tree all have
+depth $h$. At each level we add adjacent pairs and round each sum
+once by $\rn$, round-to-nearest with ties to even~\cite{ieee}. We
+assume enough exponent range for all intermediate results. Complexity
+bounds use explicit significands and signed binary exponents.
+
+A layout $\pi$ assigns labels to leaf positions. Write $Y(\pi)$ for
+the rounded value at the root. Unless we specify a matching, every
+permutation is allowed. Define
+\[
+ S=\sum_i x_i,\qquad \calY(X)=\{Y(\pi):\pi\text{ allowed}\},\qquad
+ E(X)=\max_{y\in\calY(X)}|y-S|.
+\]
+The verifier can ask for three successively stronger guarantees.
+Reproducibility means $|\calY|=1$. Universal correct rounding means
+$\calY=\{\rn(S)\}$. Universal exactness means $E=0$. All three
+concern the final sum. For instance, at $p=4$ every layout of
+$(16,1,1,1)$ gives $18$. The exact total is $19$, which rounds to
+$20$. Here even exhaustive agreement would certify only the first
+guarantee.
+
+\subsection{Main results}
+We first allow the precision to grow with the input size. The decision
+problem is whether every layout agrees. Two layouts with different
+outputs certify its complement.
+
+\begin{theorem}[Free permutations]\label{th:main}
+When the input specifies $p$, reproducibility, universal correct rounding,
+universal exactness and $E\le1$ are strongly $\cnp$-complete.
+All four statements hold for positive integers. The first three hold
+even when $S$ is representable.
+There are hard instances with $p=O(\log n)$ and known adjacent
+floats $F,F+U$ such that, for a prescribed $e\in\{0,1\}$,
+\begin{equation}\label{eq:gap}
+ S=F+e,\quad \rn(S)=F,\qquad
+ \calY(X)=
+ \begin{cases}
+ \{F\} &\text{on a no-instance of \textsc{3-Partition}},\\
+ \{F,F+U\}&\text{on a yes-instance}.
+ \end{cases}
+\end{equation}
+For each constant $c$, one may impose $U>n^c$ while retaining polynomial
+magnitudes. Deciding whether the maximum meets an upper target or the
+minimum meets a lower target (respectively $\max\calY\ge t$ or
+$\min\calY\le t$) is strongly $\np$-complete even with inputs in two binades.
+\end{theorem}
+
+The gap in~\eqref{eq:gap} separates the number of outputs from the
+difficulty of finding them. For $e=1$, even the smaller worst error
+is positive. Increasing $U$ rules out a polynomial-factor estimate
+of $E$ unless $\mathrm P=\np$ (Corollary~\ref{cor:gap}).
+
+\begin{theorem}[Rarity and counting]\label{th:count}
+Counting labeled permutations with a given output is $\shp$-complete
+under polynomial-time reductions making two nonadaptive queries.
+On a hard family in~\eqref{eq:gap}, the uniform probability of $F+U$
+is either zero or $n^{-\Theta(n)}$.
+\end{theorem}
+
+On the two-output members, a test that sees only samples of the root
+can require $n^{\Theta(n)}$ trials to detect a second output with
+probability $1/2$ (Section~\ref{sec:detect}). For general inputs a
+different question is how long one must wait for a \emph{specified}
+output. A sum can have several common values and a rare minimum.
+
+Let $q_p(h)$ be the smallest positive probability
+of a specified rounded output, over all nonnegative multisets on
+$n=2^h$ labeled leaves. The probability refers to uniform permutations.
+
+\begin{theorem}[Support and sampling]\label{th:rare}
+For $p\ge2$ the largest possible number of distinct roots is
+$\Theta(h)$, uniformly in the precision. As $h\to\infty$,
+\[
+ \log_2(1/q_p(h))=\Theta\!\left(n\min\{h,p+\log_2 h\}\right).
+\]
+The probability order still holds if the inputs must be positive
+and the specified output must be the smallest attainable root.
+\end{theorem}
+
+At fixed $p$, observing a specified output with probability at least
+$1/2$ can take $2^{\Theta(n\log\log n)}$ independent trials. One
+application is to refute a one-sided error bound that only the minimum
+violates. Section~\ref{sec:rare} gives an exact count for the layouts
+attaining a sharp lower bound.
+
+We next fix $p$ and compare two rules for placing the same values.
+A matching specifies disjoint pairs of positions. Each pair has one bit that decides
+whether to exchange its two labels. A mask specifies all these bits.
+
+\begin{theorem}[Precision and permitted swaps]\label{th:fixed}
+Fix $p\ge3$ and $b=2^{p-1}+1$. With leaves from $\{b-1,b,b+1\}$,
+the three multiplicities determine all attainable roots under free
+permutation in $O(\log n)$ word operations.
+For leaves from $\{b-1,b+1\}$ alone there is an explicit matching,
+depending only on $n$, for which allowing each matched pair to swap
+independently makes reproducibility $\cnp$-complete. Counting
+masks with $Y\ne nb$ is $\shp$-complete under a single metric reduction.
+The hardness results hold with exactly $n/2$ copies of each value.
+\end{theorem}
+
+Under free permutations only the multiplicities matter. Under a
+matching the initial positions encode which values may move together.
+For general nonnegative inputs at fixed $p$ with unrestricted exponents,
+the free-permutation problem admits a quasipolynomial algorithm
+(Theorem~\ref{th:quasi}). Whether it admits a polynomial algorithm
+remains open.
+
+\subsection{Proof strategy}
+Sections~\ref{sec:anchor} and~\ref{sec:guard} prove Theorem~\ref{th:main}
+in two steps. First we characterize the layouts that reach an extremum.
+Then we force all layouts that miss it to give the same answer.
+A long chain can expose a large partial sum to one rounding threshold
+after another. A perfect tree has only $\log_2 n$ levels. Moreover
+nothing stops the permutation from collecting every large input in
+one region. We instead put many large inputs, called anchors, in
+competition for rounding gains. At a node with $j$ anchors, the grid
+spacing is the smallest power of two at least $j$. A midpoint can give
+the largest possible gain only at an even grid index. Keeping this
+single bit yields an upper bound whose equality cases force a linear
+number of disjoint four-leaf groups, wherever the anchors went.
+A final large input converts equality into one exceptional root.
+Section~\ref{sec:count} uses a second instance that retains all anchor placements
+but erases the numerical problem within each group.
+
+In Section~\ref{sec:height}, equality in a multiplicative lower bound
+forces the two child values at every internal split except the last
+level. The remaining leaf pairs form a chain of scales sharing one
+value between neighbors. Counting their orientations and labels gives
+both a polynomial algorithm for equality and a family of rare minima.
+
+In Section~\ref{sec:fixed} we divide each subtotal by its leaf count.
+Rounded averages on three consecutive significands implement a
+three-state operation. It gives a short recurrence on multiplicities,
+yet can check both clause satisfaction and consistency when paired
+leaves are linked across distant subtrees.
+
+\subsection{Relation to earlier work}
+Sz\'asz, B\'anhelyi and Jelasity~\cite[Section 6.3]{szasz} conjecture
+hardness of optimizing an evaluated expression tree in the context
+of deployed neural networks. We study a specified perfect shape.
+Hardness for one choice of feasible trees does not formally imply
+hardness for the other. Their follow-up~\cite[Proposition 1, Eq.~(4)]{followup}
+uses backward error to enclose all evaluations. Its Appendix~F gives
+a useful test. For $1,1,2^{53},-2^{53}$ in binary64 the outward-rounded
+interval is $[-18,23]$. Enumerating all trees gives $\{0,1,2\}$,
+but fixing the perfect shape gives $\{1,2\}$. Indeed pairing the
+units gives 2, and separating them loses the unit next to $2^{53}$
+while $1-2^{53}$ is exact. At tolerance one the perfect tree is safe
+and the unrestricted tree family is unsafe. Our hardness results
+require no negative operands. Kao and Wang~\cite[Theorem 2.11]{kao}
+minimize a first-order cost for inputs of mixed signs.
+Equation~\eqref{eq:proxy} removes that objective as a source of
+hardness here. Gu et al.~\cite[Eq.~(7)]{gu} optimize over contiguous
+splits of a fixed order. Boldo and Nguyen~\cite{boldo} allow arbitrary
+pair selection and give sufficient numerical guarantees.
+Monroe and Job~\cite[Proposition 34]{monroe} enumerate inequivalent
+parenthetic forms. Their count is independent of a prescribed numerical
+output.
+
+Classical estimates for pairwise summation and general trees
+\cite{higham,esp,hallman} bound errors over classes of computations.
+Casacuberta et al.~\cite{casa} study sensitivity to changes in the data
+and the role of ordering. Here even the multiset is fixed.
+Empirical studies of MPI reductions~\cite{pollard} and methods for
+inferring accumulation order~\cite{xie} motivate separating an observed
+order from all permitted layouts. Reproducible accumulators
+\cite{ahrens} and parallel exact summation~\cite{goodrich} change the
+arithmetic used to compute the sum. Our verifier is given ordinary
+rounded addition at every node.
+
+\section{How an extremal layout encodes a partition}\label{sec:anchor}
+We first prove the endpoint claims of Theorem~\ref{th:main}.
+The reduction must work even if a permutation groups all the large
+inputs together. We bound the rounded sum over all layouts, then show
+that attaining the bound forces designated small inputs into groups
+of four. Section~\ref{sec:guard} uses this bound on a subtree whose
+inputs depend on the permutation.
+
+In \textsc{3-Partition}~\cite{gj}, the $3m$ positive integers $a_i$
+have sum $mK$ and satisfy $K/4<a_i<K/2$. We ask whether they split
+into $m$ triples of sum $K$. We use the strongly NP-complete
+restriction to polynomially bounded integers. Set
+\[
+ M=2^{\ceil{\log_2 m}},\quad N=32M,\quad k=18M,\qquad
+ s(j)=2^{\ceil{\log_2 j}}\quad(j\ge1).
+\]
+An $N$-leaf tree will contain $k$ large leaves, called \emph{anchors},
+and $N-k$ small leaves.
+Exactly $4M$ small leaves are \emph{active}. The rest are passive.
+All calculations in the construction use a power-of-two unit $\Delta$.
+Multiplying every leaf and target by $\Delta$ at the end gives integer
+inputs and commutes with rounding.
+
+\subsection{The four-leaf test}
+Assign an integer code $z$ to each active leaf.
+\[
+ \underbrace{8(3a_i-K)+1}_{3m\ {\rm items}},\qquad
+ \underbrace{-3}_{m\ {\rm tokens}},\qquad
+ \underbrace{0}_{4(M-m)\ {\rm padding\ leaves}} .
+\]
+Their sum is zero. Set $d=8z+1$ for active leaves, let
+$P=4\max_{\rm active}|d|+1$, and use $d=-P$ for every passive leaf.
+Take $B$ to be the least power of two exceeding $NP$, and put
+\[
+                 \Delta=8B,\qquad w=(B+d)/\Delta.
+\]
+Each $w$ lies in $(0,1/4)$. Since $NP<B$, the sum of any $L\le N$
+of these masses differs from $L/8$ by less than $1/8$.
+Four leaves pass the test if their masses sum to more than $1/2$.
+One passive leaf forces the sum below $1/2$. For four active leaves,
+\[
+ \sum w-\tfrac12=\frac{8\sum z+4}{\Delta}.
+\]
+Thus the test accepts exactly the active quartets with nonnegative
+code sum. A tie is impossible.
+
+\begin{lemma}[Exhaustion]\label{lem:four}
+If $M$ disjoint quartets pass this test, their codes each sum to zero
+and the items form a solution. Conversely any solution gives $M$
+passing quartets.
+\end{lemma}
+\begin{proof}
+All $4M$ active leaves are used. The nonnegative code sums must
+therefore all vanish. A quartet containing items must contain a token,
+since one through four item codes without tokens cannot sum to zero
+modulo eight. Thus each such quartet has at most three items.
+There are $3m$ items and only $m$ tokens. This forces exactly $m$
+item quartets, each with three items and one token. Their zero sums
+give the target equations. The remaining groups consist of padding.
+Conversely, group a token with each solution triple and partition
+the padding into quartets. Every code sum is zero.
+\end{proof}
+
+For example, take $K=21$ and the six items $6,6,6,7,8,9$.
+The triples $(6,6,9)$ and $(6,7,8)$ each give a zero code sum
+after adding one token. Swapping $9$ and $8$ changes those sums
+to $-24$ and $24$. Only the second quartet still passes.
+
+\subsection{The arithmetic at an anchored node}
+Choose a sign $\sigma\in\{1,-1\}$. For a maximum use $+1$ and for
+a minimum use $-1$. Let $H=2^p$ be the least power of two exceeding
+$100N^2\max(N,B)$. With residues $r_i\in[0,2N)$ to be specified,
+use the normalized leaves
+\begin{equation}\label{eq:leaves}
+ A_i=H-10N^2+(\sigma r_i\bmod 2N),\qquad 2N+\sigma w.
+\end{equation}
+Here and below a residue is the least nonnegative representative.
+The anchors lie in $[H/2,H)$ with unit spacing. The small leaves lie
+in one binade for either fixed sign. Even the sum of all the small
+leaves after multiplication by $\Delta$ is below $H$, so small-only
+subtrees are exact.
+
+At a node with $j\ge1$ anchors both the raw input to rounding and the
+result lie strictly between $jH-H/2$ and $jH$. Throughout that interval
+the spacing is $s(j)$. To verify this inductively, the exact deficit
+from $jH$ is at most $10N^3$ and at least
+$10N^2-2N-N(2N+1/4)$. Each preceding rounding contributes at most
+$N/2$ in absolute value, with fewer than $N$ such errors including
+the new one. The margins give the claimed interval before and after
+rounding. For $j$ a power of two the interval is just below a binade
+boundary, which explains the ceiling in $s(j)$.
+
+For a subtree with anchor set $I$, $j=|I|>0$, $l$ small leaves and
+rounded result $Y$, define its score and parity by
+\begin{equation}\label{eq:score}
+ W=\sigma\bigl(Y-\textstyle\sum_{i\in I}A_i-2Nl\bigr)-j,\qquad
+ q=(Y/s(j))\bmod 2 .
+\end{equation}
+Every anchor starts at score $-1$. At the root, $j=k$ and $l=N-k$
+are fixed, so maximizing $W$ gives the desired endpoint for each sign.
+Inside the tree, subtracting $j$ lets us compare subtrees with different
+anchor counts. The translations by $2N$ are even multiples of every
+grid spacing. We relax the problem by retaining only the anchor count,
+score and parity at each anchored node of a given size.
+
+\paragraph{Two anchored children.}
+Write $u,v$ for their spacings, $a,b$ for their parities, and $s$ for
+the parent spacing. If the child outputs are $Y_1,Y_2$, the parent
+score is the sum of the scores plus $t=\sigma(Y-Y_1-Y_2)\in\mathbb Z$,
+which satisfies
+\begin{equation}\label{eq:transition}
+ |t|\le s/2-q,\qquad
+ t\equiv qs-au-bv\pmod{2\min(u,v)} .
+\end{equation}
+An odd result cannot receive a midpoint tie. The congruence follows by
+subtracting child outputs from the parent. Reversing the sign preserves
+it since each term is a multiple of the smaller grid and hence its own
+negative modulo twice that grid.
+
+\paragraph{One anchored child.}
+If its sibling has $L$ small leaves, $L$ is a power of two. The score
+increases by $g$ and the parity changes by $g/s\bmod2$, where
+\begin{equation}\label{eq:attach}
+ g\in
+ \begin{cases}
+ \{0\} & L<4s,\\
+ \{0,s\}&L=4s,\\
+ \{L/8\}&L>4s .
+ \end{cases}
+\end{equation}
+After removing the translation, the sibling contributes
+$\sigma\sum w$. If $L<4s$, then $L\le 2s$ and the magnitude is
+below $s/4+1/8<s/2$. If $L>4s$, then $L/8$ is a multiple of $s$
+within $1/8$ of the magnitude. At $L=4s$ the relaxation permits either
+gain, regardless of the leaves available.
+
+Call an attachment with $L=4$ and $s=g=1$ a \emph{successful quartet}.
+All such quartets are disjoint since they occupy distinct four-leaf
+subtrees. In an actual layout a success requires $\sum w>1/2$ for
+either sign, by the no-tie property of the four-leaf test
+(Figure~\ref{fig:four}). This implication will let us recover a
+partition once we force $M$ successes in the relaxation.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,line width=1pt,line cap=round]
+\draw[ink] (0,0)--(-1.24,-.86) (0,0)--(1.24,-.86);
+\draw[ink] (-1.24,-.86)--(-2.18,-2.08)--(-.30,-2.08)--cycle;
+\draw[link] (1.24,-.86)--(.65,-1.45) (1.24,-.86)--(1.83,-1.45);
+\foreach \x in {.65,1.83}{
+  \draw[link] (\x,-1.45)--(\x-.28,-2.08) (\x,-1.45)--(\x+.28,-2.08);
+  \foreach \y in {-.28,.28} \fill[link] (\x+\y,-2.08) circle (2.2pt);
+}
+\fill[ink] (0,0) circle (2.3pt);
+\node[above,ink] at (0,.03) {unit grid};
+\node[ink,font=\footnotesize] at (-1.24,-1.80) {1 anchor};
+\node[below,link] at (1.24,-2.19) {4 active};
+\node[below,ink] at (-1.24,-2.19) {3 small};
+\begin{scope}[xshift=3.45cm,yshift=-1.28cm]
+\draw[ink] (0,0)--(5.8,0);
+\foreach \x/\lab in {.4/0,2.9/{1/2},5.4/1} {
+ \draw[ink] (\x,-.12)--(\x,.12);
+ \node[below] at (\x,-.13) {$\lab$};}
+\draw[dashed,ink] (2.9,.13)--(2.9,.84);
+\draw[->,highlight] (2.69,.35)--(.4,.35);
+\draw[->,link] (3.11,.35)--(5.4,.35);
+\node[above,highlight] at (1.44,.42) {gain $0$};
+\node[above,link] at (4.4,.42) {gain $1$};
+\node[below] at (2.9,-.89) {mass after removing the translation};
+\end{scope}
+\end{tikzpicture}
+\caption{The local test for a positive gain at unit spacing. The placement
+of these eight-leaf subtrees is unrestricted. The proof must force
+enough of them to occur in every equality case.}\label{fig:four}
+\end{figure}
+
+\subsection{An upper bound with rigid equality cases}
+The relaxation allows the larger gain at every threshold attachment.
+Even with this freedom, reaching the largest score forces a success
+at unit spacing in each of $N/32$ disjoint subtrees. The parity
+matters because an odd output rules out the largest rounding gain
+at its node.
+For powers of two $L\ge32$, define
+\begin{equation}\label{eq:EO}
+ E_{32}=36,\quad O_{32}=26,\qquad
+ E_{2L}=E_L+O_L+L,\quad O_{2L}=2E_L .
+\end{equation}
+These are score bounds for even and odd indices. They are independent
+of the numerical instance. The difference $d_L=E_L-O_L$ satisfies
+$d_{2L}=L-d_L$. Induction gives
+\begin{equation}\label{eq:diff}
+ L/4<d_L<3L/8,\qquad E_L>L,\qquad O_L>L/2 .
+\end{equation}
+
+\begin{lemma}[Parity bound]\label{lem:rigid}
+Consider any anchored subtree of size $n\ge32$ in the relaxed rules
+\eqref{eq:transition}--\eqref{eq:attach}. Its score is at most the
+entry in the following table. Equality in \emph{any} entry forces at
+least $n/32$ successful quartets.
+\[
+\begin{array}{c|cc}
+ \text{spacing }s& q=0 &q=1\\ \hline
+ n & E_n&O_n\\
+ n/2 & O_n&E_n-n/2\\
+ s\le n/4 & E_n-n+s&E_n-n+s
+\end{array}
+\]
+At $j=9n/16$ both full-spacing entries are attainable in the
+relaxation with exactly $n/32$ successful quartets and no other
+attachments at $L=4s$.
+\end{lemma}
+
+\begin{proof}
+For the base of 32 leaves we give the complete finite recurrence.
+For each exact count $j$ and parity retain the greatest score and,
+among maximizers, the fewest successes. Start with $(-1,0)$ for
+both parities at $j=1$. For $L=1,2,4,8,16$, take each retained state
+with a small sibling of size $L$ using~\eqref{eq:attach}, and each
+pair of retained states using~\eqref{eq:transition}. For the latter
+use the largest legal $t$ for each output parity, skipping an empty
+interval. Add the success counts, incrementing only at a successful
+quartet. This suffices because later choices in the relaxation use
+only $j$ and parity. After the fifth step group the optima by spacing.
+The following entries are (score, fewest successes).
+\[
+\begin{array}{c|rrrrrr}
+ s&1&2&4&8&16&32\\ \hline
+ 0\ \text{(even)}&(3,1)&(3,0)&(5,1)&(12,2)&(26,1)&(36,1)\\
+ 1\ \text{(odd)} &(3,1)&(3,2)&(6,1)&(11,2)&(20,1)&(26,1)
+\end{array}
+\]
+The only optimum with no success has score $3$ at spacing $2$,
+strictly below the bound $36-32+2=6$. Appendix~\ref{app:base}
+checks the table by enumerating residues. Its two layouts for $j=18$
+attain the full-spacing bounds with one success each and no other
+threshold attachment.
+
+Suppose the two children have size $L\ge32$. Write $E=E_L$, $O=O_L$,
+$d=E-O$. Define the deficit of an anchored child to be $E$ minus
+its score. At spacing $L$ the deficit is at least $0$ or $d$ for
+even or odd parity, respectively. At spacing $L/2$ the corresponding
+lower bounds are $d$ and $L/2$. At smaller spacing $x$ the deficit
+is at least $L-x$. Subtracting $2E$ from the desired parent bounds gives
+\[
+\begin{array}{c|cc}
+s&0&1\\ \hline
+2L & L-d &0\\
+L &0&-d\\
+s\le L/2 &s-L-d&s-L-d .
+\end{array}
+\]
+For two anchored children the parent score minus $2E$ equals $t$
+minus both deficits. We first exclude equality with one anchored child.
+
+\emph{One anchored child.}
+At $s=L$ the gain is zero and the score is at most $E<E+O$.
+At $s=L/2$ the gain is again zero and the score is at most
+$O<E+O-L/2$. At $s\le L/4$ the gain is at most $L/4$, so the
+score is at most $E-L+s+L/4<E+O-L+s$.
+
+\emph{Two anchored children, $s\le L/2$.}
+If $s=L/2$, one child has spacing at most $L/4$ (otherwise the
+counts sum to more than $L/2$). The other has deficit at least $d$.
+The net gain is at most $L/4-3L/4-d$ as required.
+If $s\le L/4$, both grids are at most $s$ and one at most $s/2$.
+The net gain is at most $-2L+2s<s-L-d$.
+
+\emph{A small child grid $x\le L/4$ and $s\in\{L,2L\}$.}
+Take $x$ to be the smaller grid. An even parent gains at most $s/2$.
+An odd parent gains at most $s/2-x$ since the error is divisible by $x$.
+Subtracting the deficit bound $L-x$ gives net gains at most $x<L-d$
+and $0$, respectively, when $s=2L$. At $s=L$ the corresponding
+bounds are $x-L/2<0$ and $-L/2<-d$.
+
+\emph{Only grids $L$ and $L/2$ remain.}
+For $s=2L$, at least one child has grid $L$. With two such children,
+a positive gain must be $L$, requires an odd child and gives an even
+parent. With one of each, the child on grid $L/2$ has deficit at
+least $d$, enough for an even parent. For an odd parent,
+\eqref{eq:transition} forces $t$ to be a multiple of $L$ if the
+child on grid $L/2$ is even, hence $t=0$. If that child is odd,
+its deficit is at least $L/2$ and $t\le L/2$.
+
+For $s=L$ at most one child has grid $L$. An odd parent permits
+no positive gain, since $t$ is divisible by $L/2$ and strictly less
+than $L/2$. The deficits total at least $d$. For an even parent,
+two children on grid $L/2$ have total deficit at least $2d>L/2$.
+With one of each, a positive gain requires an odd child on grid
+$L/2$, whose deficit is at least the entire gain of $L/2$.
+
+Every equality therefore requires two anchored children that each
+meet their own bound. Their disjoint successes give the induction.
+Conversely combine odd and even full-grid optimizers with $t=L$ for
+an even parent, and two even ones with $t=0$ for an odd parent.
+Both choices obey~\eqref{eq:transition}, double the anchor count
+and introduce no new attachments.
+\end{proof}
+
+\subsection{Realizing the bound with actual leaves}\label{sec:realize}
+We need a list of residues computed \emph{without} knowing a solution.
+Take the even maximizing plan from Lemma~\ref{lem:rigid} and work
+down from a formal root value of zero. Use sign $+1$ for this step,
+ignore the even translations, and allow signed formal grid values.
+At a join with prescribed value $y\equiv qs\pmod{2s}$, suppose
+$u\le v$ after exchanging the children if needed. Assign them
+formal values $y-t-bv$ and $bv$. The first is $au\bmod 2u$ by
+\eqref{eq:transition}, and the second is $bv\bmod 2v$. Their sum
+rounds to $y$ on grid $s$, since a tie requires $q=0$.
+At a one-child step prescribe $y-g$ to its anchored child.
+At each anchor take the resulting integer modulo $2N$ as $r_i$.
+Telescoping the gains gives
+\begin{equation}\label{eq:residues}
+                 \sum_i r_i+k+E_N\equiv0\pmod{2N}.
+\end{equation}
+
+For a yes-instance place the solution quartets at the designated
+successes and fill the other small slots with passive leaves.
+All remaining attachments avoid $L=4s$, so the masses realize
+every prescribed gain. For $\sigma=-1$, negate the formal values
+and the small masses. Nearest-even projection on a fixed grid is
+odd, so each signed gain is unchanged.
+
+For both signs, replacing the formal leaves by~\eqref{eq:leaves}
+adds multiples of $2N$ to the leaves. Every anchored spacing $s$
+divides $N$, so such a translation preserves parity on that grid
+and commutes with nearest-even projection. The binade bounds for
+the actual values justify the prescribed grids. Induction therefore
+preserves every planned gain through the root.
+
+At the root $s(k)=N$ and $E_N>O_N$. Hence the target in physical units is
+\begin{equation}\label{eq:endpoint}
+       T_\sigma=\Delta\left(\sum_i A_i+2N(N-k)+\sigma(k+E_N)\right).
+\end{equation}
+No layout exceeds $T_+$ for the positive construction or falls below
+$T_-$ for the negative one. Equality requires $M$ successes and hence a
+solution by Lemma~\ref{lem:four}. The construction uses $O(m)$ leaves
+and polynomial magnitudes on the strong source family.
+A permutation is a certificate. This proves the endpoint assertions.
+
+\section{From an extremum to a unique answer}\label{sec:guard}
+If no layout attains the target in~\eqref{eq:endpoint}, smaller
+outputs could still differ. We add a large leaf $R$ that sets a
+coarser spacing $D$ on its path to the root. We distribute a correction
+over the anchors so that omitting even one of them keeps a sibling
+strictly below the rounding midpoint. A second leaf $Z$ sets the
+exact total. Both added leaves can occupy any positions.
+
+\paragraph{Construction.}
+Use $2N$ leaves. Retain the $k$ residues from the positive plan.
+Use the unshifted small leaves $w$, including $N-2$ additional
+passive ones, and denote their total by $S_w<N/2$. Choose powers of
+two $D,H$ and define $C$ by
+\[
+ D\ge64N^3,\qquad H=2^p\ge16D\max(\Delta,N),\qquad
+ C=D/2-E_N-k .
+\]
+Here $H$ replaces the earlier scale. Give the anchors values $H-D+c_i$
+where
+\begin{equation}\label{eq:spread}
+ c_i\equiv r_i\pmod {2N},\quad
+ \sum_i c_i=C,\qquad D/(3N)<c_i<D/16.
+\end{equation}
+To obtain them round $C/k$ down in each residue class, then add $2N$
+to as many distinct entries as needed. Equation~\eqref{eq:residues}
+makes the deficit divisible by $2N$ and it is less than $2Nk$.
+The maximizing plan has $E_N+k\le N^2/2$ since every gain is at most
+$N/2$ at fewer than $N$ nodes. Thus each $c_i$ is within $2N$ of
+$C/k$, giving the strict inequalities for $N\ge32$.
+
+Add the two leaves
+\[
+ R=HD/2,\qquad Z=D/2+E_N+k-S_w+e/\Delta,\qquad e\in\{0,1\}.
+\]
+In normalized units the spacing at $R$ is $D$. Let
+\[
+ f=R+k(H-D)+D,\qquad F=\Delta f,\qquad U=\Delta D.
+\]
+The physical input sum is $F+e$. All leaves are positive representable
+integers after scaling. In particular $(Z+S_w)\Delta<H$, so subtrees
+without anchors or $R$ are exact. The quotient $f/D$ is odd since
+$k$ and $H/2$ are even. The root floats at and immediately above
+$F$ are consequently $F,F+U$, with a tie between them rounding upward.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,line width=1pt,line cap=round]
+\draw[line width=1pt,ink] (0,0)--(-1.7,-.9)--(-2.7,-1.65)--(-3.15,-2.4);
+\draw[ink] (0,0)--(1.7,-.9) (-1.7,-.9)--(-.8,-1.65)
+ (-2.7,-1.65)--(-2.26,-2.4);
+\draw[line width=1pt,link,fill=link!4] (1.7,-.9)--(.16,-2.4)--(3.24,-2.4)--cycle;
+\draw[ink,fill=ink!5] (-.8,-1.65)--(-1.61,-2.4)--(.01,-2.4)--cycle;
+\fill[ink] (-3.15,-2.4) circle(2pt);
+\node[below,ink] at (-3.15,-2.4) {$R$};
+\node[below] at (-2.26,-2.4) {$\cdots$};
+\node[below] at (-.8,-2.4) {$Z$ on left};
+\node[below,link] at (1.7,-2.4) {anchors and actives};
+\node[link] at (1.7,-2) {$N$ slots};
+\node[ink,above] at (0,0) {last addition};
+\begin{scope}[xshift=4.6cm,yshift=-1.35cm]
+\draw[ink,line width=1pt] (0,0)--(5.4,0);
+\foreach \x/\lab in {.3/f,2.7/{f+D/2},5.1/{f+D}} {
+ \draw[ink] (\x,-.13)--(\x,.13);
+ \node[below] at (\x,-.15) {$\lab$};}
+\draw[highlight,->,line width=1pt] (2.7,.16) to[bend left=30] (5.1,.16);
+\draw[link,->,line width=1pt] (2.5,.16) to[bend right=30] (.3,.16);
+\node[highlight] at (4,.95) {tie};
+\node[link] at (1.22,.95) {below};
+\node at (2.7,-1.32) {odd index at $f$, even at $f+D$};
+\end{scope}
+\end{tikzpicture}
+\caption{Only a root split of the indicated kind, up to reflection,
+can reach the midpoint. Every smaller sibling along the path from $R$
+has too few slots to hold all $k>N/2$ anchors. The diagram suppresses
+intermediate levels. Values at right are in units of $\Delta$.}\label{fig:last}
+\end{figure}
+
+\begin{lemma}[Separation on the path from $R$]\label{lem:guard}
+A sibling on the path from $R$ with $j$ anchors contributes exactly
+$j(H-D)$ to the rounded path value, plus $D$ if it contains $Z$.
+The only possible exception is the final sibling containing all $k$
+anchors and no $Z$. It contributes one additional $D$ exactly when
+its score attains $E_N$.
+\end{lemma}
+
+\begin{proof}
+Each sibling along the path from $R$ has at most $N$ leaves
+(Figure~\ref{fig:last}). Write $I$ for its anchors,
+$c_I$ for their offset sum, $t$ for its small mass and $z$ for the
+indicator that $Z$ is present. Its computed output has the form
+\begin{equation}\label{eq:sibling}
+ j(H-D)+c_I+t+zZ+\eta,\qquad |\eta|\le N^2/2.
+\end{equation}
+For $j=0$ it is exact. For $j\ge1$ the same induction as for
+\eqref{eq:leaves} places both raw and rounded results in
+$(jH-H/2,jH)$. Indeed $c_I\le jD/16$, $Z+S_w<D/2+N^2$ and
+$jD\le ND\le H/16$, leaving room for all $N^2/2$ rounding error.
+This also proves~\eqref{eq:sibling}.
+
+The computed sibling outputs sum to less than $NH+D$. Those with
+anchors sum to less than $kH$, and the others sum to at most
+$Z+S_w<D$. When adding a nonnegative operand $x$ to a representable
+path value, the old value is itself a rounding candidate at distance
+$x$, so the increment lies in $[0,2x]$. Since $2(NH+D)<R$, all raw
+and rounded path sums stay in $[R,2R)$, where the spacing is $D$.
+
+The multiples $j(H-D)$ and $zD$ are exact on this grid. Consider
+the residual $\rho=c_I+t+z(Z-D)+\eta$.
+\begin{itemize}
+\item If $z=0$ and $j<k$, at least one offset exceeding $D/(3N)$
+is missing. Thus $-D/2<\rho\le C-D/(3N)+S_w+N^2/2<D/2$.
+\item If $z=1$, then
+\[
+ \rho=-D/2+E_N+k-S_w+e/\Delta+c_I+t+\eta .
+\]
+It is strictly above $-D/2$ for $j=0$ since $\eta=0$ and $E_N>S_w$.
+For $j>0$ one offset already exceeds $N^2/2$. For the upper bound
+use $c_I\le C$ and $t\le S_w$ to get $\rho\le1+N^2/2<D/2$.
+\item If $z=0$ and $j=k$, the sibling must have size $N$, since
+$k>N/2$. All smaller siblings have already joined $R$, including $Z$.
+In this last sibling let $Y$ be the computed output. The score
+in~\eqref{eq:score} now has $\sigma=1$, anchor values $H-D+c_i$
+and no translation $2Nl$. Thus $W=Y-k(H-D)-C-k$. Removing that
+translation preserves the parities and gains in~\eqref{eq:transition}
+and~\eqref{eq:attach}. Lemma~\ref{lem:rigid} gives
+\[
+            -D/2<\rho=C+k+W\le C+k+E_N=D/2 ,
+\]
+where the lower bound follows from~\eqref{eq:sibling}. The path
+value before this addition is $R+D$ because only $Z$ contributed
+a nonzero increment. At equality the raw value is $f+D/2$,
+which rounds to $f+D$.
+\end{itemize}
+All other residuals round to zero relative to their respective
+multiples. This proves the lemma.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:main}]
+Splitting the anchors across the two root halves realizes $F$.
+The exception in Lemma~\ref{lem:guard} requires $M$ successful
+quartets in the half opposite $R$. Even with the extra passive
+leaves, those quartets exhaust all active labels. Lemma~\ref{lem:four}
+then gives a partition.
+Conversely put the realizing plan from Section~\ref{sec:realize} in
+one half, and $R,Z$ and the extra passive leaves in the other.
+The prescribed residues survive~\eqref{eq:spread}. A solution therefore
+realizes $F+U$. This proves~\eqref{eq:gap}.
+
+With $e=0$ we have $S=F$, so reproducibility, universal correct
+rounding and universal exactness all hold precisely on no-instances.
+With $e=1$ the two possible absolute errors are $1$ and $U-1>1$.
+This proves hardness for the tolerance test as well.
+
+Two layouts witness nonreproducibility. One suffices
+to refute each other universal test. Evaluation is polynomial in the
+explicit input size. With sparse exponents, a gap larger than $p$
+binades in an addition returns its larger operand, and otherwise only
+$O(p)$ bits need alignment. Exact comparisons can keep a sum of
+dyadics as a sorted list of bit positions, carrying equal positions
+until distinct. To compare differences, move negative terms to the
+other side before carrying. Even comparison to the two adjacent
+rounding midpoints therefore needs only polynomial space and time.
+
+The least allowed powers of two give polynomial magnitudes. Increasing
+$D$ by any fixed polynomial factor rounded up to a power of two,
+and adjusting $H$, retains this property and gives the stated freedom
+in $U$.
+\end{proof}
+
+\begin{corollary}[The least positive bound]\label{cor:gap}
+Unless $\mathrm P=\np$, no polynomial-time algorithm estimates $E>0$
+within any polynomial factor in the encoded input length, even on
+positive integer inputs of polynomial magnitude.
+\end{corollary}
+\begin{proof}
+At $e=1$ the two optima are $1$ and $U-1$. For any fixed polynomial
+factor $\alpha$, choose the power in $D$ large enough that $U-1$
+exceeds $\alpha^2$ for all sufficiently large sizes. Indeed for each
+such fixed power the encoding length is $O(n\log n)$.
+Even the intervals $[E/\alpha,\alpha E]$ are then disjoint.
+The finitely many smaller source sizes can be decided directly.
+\end{proof}
+This gap compares absolute errors. Relative to the sum itself the
+two attainable answers are adjacent.
+
+\paragraph{A verification consequence.}
+Consider just one inner product, with a fixed input and all weights
+equal to one. Every product is exact. Deciding whether its output
+is at most a supplied threshold on every layout is already strongly
+$\cnp$-complete by~\eqref{eq:gap} with threshold $F$. A subsequent
+ReLU leaves the result unchanged. The enclosure of~\cite[Eq.~(4)]{followup}
+solves a different verification task. For positive products its real
+upper endpoint is $(1+\delta)S$, with
+$\delta=n\mu/(1-n\mu)$ and $\mu=2^{1-p}$ when $n\mu<1$.
+On a no-instance with $e=1$ the sharp radius is one, whereas even the
+real enclosure has radius $\delta S\ge n\mu\Delta R=nU$.
+This separation holds before any outward rounding. It concerns
+worst-case tightness and is compatible with the empirical results
+on seven networks in~\cite[Section 5]{followup}.
+
+\section{Counting layouts and the limits of sampling}\label{sec:count}
+Several arrangements of the anchors can attain the same extremum.
+We eliminate their unknown multiplicity by taking a ratio of two
+counts. The second count uses a copy of the instance in which all
+active leaves have the same value.
+
+\begin{proof}[Proof of Theorem~\ref{th:count}]
+Let $P_3$ count partitions of the $3m$ labeled items into unordered
+triples, with no order on the triples themselves. Counting these
+partitions is $\shp$-hard even for distinct polynomially bounded
+integers by the parsimonious reductions from \textsc{3-Sat}
+in~\cite[Theorem 3.3]{tetris} (see also~\cite{bosboom}).
+We enforce the strict size bounds by adding $c=4(K+\max_i a_i)$
+to every item and $3c$ to $K$. This preserves distinctness and every
+triple equation.
+
+Set $n=2N=64M$. Let $Q$ count permutations attaining $F+U$.
+For the second query,
+replace every active code by zero, keeping all labels and all
+parameters, including $B,P,Z$, fixed. The old codes sum to zero,
+so $S_w$ and the exact total stay unchanged. Write $Q_0$ for the
+count in this calibrated instance.
+
+A partial layout specifies the positions of all nonactive labels.
+Let $A$ count the partial layouts that give $F+U$ under calibration.
+Then $Q_0=A(4M)!$ because all active labels have the same calibrated
+value. The canonical plan gives $A>0$.
+In any layout attaining $F+U$ in either instance, the active
+slots are exactly the union of $M$ successful quartets. This follows
+from Lemmas~\ref{lem:guard} and~\ref{lem:rigid} and the fact that each
+success uses four active leaves. Each slot belongs to a unique
+four-leaf subtree, so the partial layout determines the quartets.
+
+In an original layout attaining $F+U$, every such quartet has zero
+code sum by Lemma~\ref{lem:four}. Its exact sum is therefore unchanged
+by calibration, as is every operation above it. Conversely, each of
+the $A$ partial layouts attains $F+U$ in the original instance for
+every filling with zero code sum on each quartet.
+For each partition, choose $m$ quartet positions, assign the triples
+and tokens independently, order the four labels in each of these
+quartets and permute the labeled padding in the remaining slots.
+Canceling $A$ gives
+\begin{equation}\label{eq:count}
+ \frac{Q}{Q_0}=
+ P_3\,\frac{\binom Mm (m!)^2\,24^m\,(4(M-m))!}{(4M)!}.
+\end{equation}
+All factorials have polynomial bit length. The two queries can be
+prepared independently. Membership follows by guessing the list of
+labels in fixed-width fields, rejecting invalid permutations and
+evaluating once. This counts each permutation exactly once.
+
+For any source, all $r=k+4M=11N/16$ designated labels must be in
+one root half. Hence
+\begin{equation}\label{eq:prob}
+ \Pr[Y=F+U]\le 2\binom{N}{r}\Big/\binom{2N}{r}\le 2^{1-r}.
+\end{equation}
+Distinct source items give a stronger bound. With $3i$ items remaining,
+fix the smallest and choose a partner. The third item is determined,
+and each valid pair of partners is counted twice. This leaves at most
+$(3i-1)/2$ choices, so $P_3\le(3/2)^m m!$.
+Choosing $m$ entire blocks of four among $M$ blocks gives distinct
+$4m$-subsets. Hence $\binom Mm\le\binom{4M}{4m}$. Substituting these
+bounds and $Q_0\le n!$ in~\eqref{eq:count} gives
+\[
+ \frac{Q}{n!}\le \frac{36^m(m!)^3}{(4m)!}
+       \le \left(\frac{36\,\mathrm e^4}{4^4 m}\right)^m ,
+\]
+where $m!\le m^m$ and $(4m)!\ge(4m/\mathrm e)^{4m}$.
+Since $m\le M<2m$, we have $n=\Theta(m)$. Whenever $Q>0$,
+the lower bound $1/n!\ge n^{-n}$ gives the reverse order in the exponent.
+\end{proof}
+
+At $e=0$ the mean square error under uniform permutations is
+$U^2Q/n!$. Its exact evaluation is therefore $\shp$-hard.
+
+\subsection{What repeated agreement can establish}\label{sec:detect}
+Exchanging the children of any internal node preserves the rounded
+root because addition is commutative. There are $2^{n-1}$ distinct ways to
+orient the tree. Indeed, either child may come first at the root,
+and the two subtrees can be oriented independently. Distinct choices
+give distinct layouts because the leaves carry distinct labels.
+These orientations partition the permutations into classes of size
+$2^{n-1}$, even when input values repeat. Thus each output count is
+a multiple of $2^{n-1}$. In particular a reduction that preserved
+arbitrary counts exactly could never represent a count of three.
+The ratio in~\eqref{eq:count} cancels these symmetries along with
+the unknown multiplicity of anchor placements.
+
+Consider a tester that knows $n,p$ and observes only the roots of
+$t$ independent uniform permutations of one unknown positive input.
+It must never report variation on an input with a single output.
+This restriction describes what the samples alone establish. A
+verifier with access to $X$ can also use its arithmetic structure.
+
+\begin{sampling}
+Let $q_z=\Pr[Y=z]$. The largest probability of detecting variation
+under this rule is
+\begin{equation}\label{eq:detect}
+                 1-\sum_{z\in\calY(X)}q_z^t,\qquad t\ge1 .
+\end{equation}
+Over nonreproducible inputs with variable precision, the worst-case
+number of samples needed for detection with probability at least
+$1/2$ is $n^{\Theta(n)}$.
+\end{sampling}
+\begin{proof}
+Every constant observation sequence $z,\ldots,z$ is consistent with
+$n$ copies of $z/n$. This is a valid input at the same precision
+because $n$ is a power of two and the exponent range is unrestricted.
+The tester must therefore wait for two different values. Reporting
+variation as soon as they appear attains~\eqref{eq:detect}.
+
+For every power of two $m$, take $B_0=16m$, $K=3B_0$ and the triples
+\[
+  (B_0+i,\,B_0+m+i,\,B_0-m-2i),\qquad 1\le i\le m.
+\]
+All $3m$ integers are distinct, lie strictly between $K/4$ and $K/2$
+and give a partition. Theorem~\ref{th:count} therefore supplies a
+two-output instance with $n=64m$ and $q=\Pr[Y=F+U]=n^{-\Theta(n)}$.
+Detection requires seeing $F+U$, which has probability at most $tq$.
+Thus $t\ge 1/(2q)=n^{\Omega(n)}$ is necessary.
+
+Conversely, let $D=n!/2^{n-1}$. Conditional on the first observation
+of any nonreproducible input, each later draw differs from it with
+probability at least $1/D$ by the orientation count. Failure has
+probability at most $(1-1/D)^{t-1}$, so $1+\ceil{D\ln 2}$ trials
+suffice.
+\end{proof}
+
+\subsection{Dependence on precision}
+The construction in Theorem~\ref{th:main} increases the significand width.
+The distinction between fixed and logarithmic precision also arises
+for exact packing of precision-restricted numbers~\cite{orlin}.
+Our reductions give a conditional time bound without invoking the
+original Exponential Time Hypothesis (see~\cite{mit26} for the
+distinction). If reproducibility took total deterministic time
+$L^{2^{o(p)}}$ on $L$ input bits, every language in $\np$ would lie in
+$\bigcap_{\delta>0}\mathrm{DTIME}(2^{s^\delta})$ for source length $s$.
+Indeed a polynomial reduction to the strong source followed by
+Theorem~\ref{th:main} and complementation has $L\le s^{O(1)}$ and
+$p=O(\log s)$. The logarithm of the total running time is therefore
+at most $2^{o(\log s)}O(\log s)=s^{o(1)}$. Excluding this containment requires a stronger
+assumption than $\mathrm P\ne\np$. An arbitrary prefactor depending
+on $p$ is outside the implication.
+
+
+\section{How many answers can be observed?}\label{sec:height}
+The hard instances of Theorem~\ref{th:main} have at most two outputs.
+How large can the support be, and how rare can one output be?
+We bound the support by counting floats in an error interval.
+We bound the probability of each attainable output by limiting
+the number of distinct input values that can affect the root.
+To show how small this probability can be, we count the layouts
+that attain the lower endpoint of the interval.
+
+Put $H=2^p$. Over all multisets $X$ of $2^h$ nonnegative inputs
+with positive sum, let $W_p(h)$ and $R_p(h)$ denote the maxima of
+$|\calY(X)|$ and $\max\calY(X)/\min\calY(X)$, respectively.
+Scaling the smaller root into $[1,2)$ by a power of two leaves
+only finitely many possible ratios under the bound below.
+
+\begin{theorem}[Support and spread]\label{th:width}
+Uniformly in $p\ge2$ and $h\ge2$,
+\[
+ 1+\floor{h/2}\le W_p(h)\le 2h,\qquad
+ \frac{2\floor{h/2}\ln2}{H}\le\ln R_p(h)\le 2h/H .
+\]
+One multiset of positive powers of two witnesses both lower
+bounds and attains $1+\floor{h/2}$ \emph{consecutive} floats.
+When $h\ge H$ the leaves can be chosen as integers at most $n^2$.
+For $h=1$ both maxima equal one.
+\end{theorem}
+\begin{proof}
+For adjacent positive floats $a,a+d$ we have $H/2\le a/d\le H-1$.
+The sharp one-operation estimate~\cite[Table 1]{jr18} follows by
+maximizing relative error at the midpoint. Its magnitude is at most
+$d/(2a+d)\le\eta=1/(H+1)$. Expanding along the paths of nonnegative
+inputs gives
+\begin{equation}\label{eq:enclosure}
+              S(1-\eta)^h\le Y\le S(1+\eta)^h .
+\end{equation}
+The argument applies to any shape of height at most $h$, even if the
+shape varies. The ratio of the bounds is $(1+2/H)^h$. Successive
+distinct floats have ratio at least $H/(H-1)$, so $w$ attainable
+values imply
+\[
+ (H/(H-1))^{w-1}\le(1+2/H)^h < (H/(H-1))^{2h}.
+\]
+Integrality gives $w\le 2h$, and $\ln(1+2/H)\le 2/H$ bounds the spread.
+
+\paragraph{A block with adjustable output.}
+For a tree of height $2\le b\le H$ put $\epsilon=2^{1-b-p}$.
+Start the left and right halves with one leaf each, $H$ and $1$.
+For $i=1,\ldots,b-1$, double each half by adjoining a sibling
+subtree of size $2^{i-1}$. One sibling consists of copies of
+$2^{1-i}$ and the other of $\epsilon$.
+Given $0\le r<b$, place the unit-sum block on the right for $i\le r$
+and on the left thereafter. This changes only the layout.
+
+Each sibling sums exactly by doubling. A filler block has mass at most
+$2^{-p-1}$, below half the upward spacing at every float in $[1,H]$.
+The left half stays at $H$ since $H\oplus1=H$.
+The right half reaches $1+r\le H$ by exact
+increments. Consequently $r=0$ yields $H$, and $r=2i-1$ yields
+$H+2i$ for every $1\le i\le\floor{b/2}$. These are consecutive
+floats because the spacing above $H$ is two. At $b=H$ they cover
+the entire interval $[H,2H]$.
+
+\paragraph{Reordering factors without changing the multiset.}
+Write $h=dH+b$ with $0\le b<H$. Use $d$ full blocks and, if
+$b\ge2$, one residual block of height $b$. Form the products of one
+leaf from each block, counting choices with multiplicity. These are
+input values. All operations in the tree are additions.
+We may choose \emph{any} factor as the outermost one, replacing
+each of its leaves $a$ by the same inner layout scaled by $a$.
+Reordering the factors preserves the multiset of products.
+Each $a$ is a power of two, so scaling by $a$ commutes with every
+inner addition. If the inner layout returns a power of two $Q$,
+the outer tree therefore sees $aQ$ at each position and returns
+$Q$ times its original output. We can vary one block freely while
+constraining the others to power-of-two endpoints.
+
+Let $P$ be the product of the lower endpoints $H$.
+For $0\le j<d$ make a full block outermost, and select the upper
+endpoint in $j$ other full blocks and the lower one everywhere else.
+This realizes every float in $[2^jP,2^{j+1}P]$. To extend the last
+range when $b\ge2$, make the residual block outermost and put all
+$d$ full blocks at their upper endpoints. This adds the next
+$\floor{b/2}$ consecutive floats. The rule also covers $d=0$.
+If $b=1$ instead, duplicate the whole tree and join identical outputs,
+which just doubles every result.
+
+The number of steps is $dH/2+\floor{b/2}=\floor{h/2}$.
+The ratio is at least $2^d(1+2\floor{b/2}/H)$, and
+$\ln(1+x)\ge x\ln2$ on $[0,1]$ gives the claimed lower bound.
+For the integer version, scale each factor of height $s$ by
+$2^{s+p-1}$. Its largest leaf is $2^{s+2p-1}$.
+When $d\ge1$ and $b\ge2$, $(d+1)(2p-1)\le dH+b$ because
+$H+2\ge 2(2p-1)$ and $H\ge2p-1$. Thus the largest product is at
+most $2^{2h}$. With no residual factor the same bound follows from
+$d(2p-1)\le dH$.
+\end{proof}
+
+\subsection{Which small inputs can be removed?}\label{sec:prune}
+
+\begin{theorem}[Sharp cutoff for a perfect tree]\label{th:quasi}
+Let $n=2^h\ge2$, $p\ge2$, and let $A>0$ be the largest of the
+nonnegative inputs. Put $a=\floor{\log_2 A}$. Replacing every input
+strictly below
+\begin{equation}\label{eq:cut}
+                  2^{a+1-(p+1)h}
+\end{equation}
+by zero preserves the rounded root \emph{for every permutation}.
+In particular, the uniform ratio cutoff
+$\tau=A/\big((2^{p+1}-2)2^{(p+1)(h-1)}\big)$ is valid and sharp.
+For each $p$ and $h\ge2$, removing a leaf at equality can change
+the answer to the reproducibility question, even with positive inputs.
+
+After the replacement in~\eqref{eq:cut}, let the $t$ distinct values
+have multiplicities $c_i$. For $L$ input bits we can compute the
+exact labeled root distribution in
+\[
+ \operatorname{poly}(L)\prod_{i=1}^{t}\binom{c_i+2}{2}
+ \quad \text{bit operations},\qquad
+ t\le 1+2^{p-1}(p+1)h.
+\]
+\end{theorem}
+
+\begin{proof}
+Change one qualifying positive leaf $x$ to zero. If the root changes,
+the two evaluations differ throughout its path. Write $y$ for the
+larger current path value, $z$ for the unchanged sibling and
+$e=\floor{\log_2 y}$. If $z\ge 2^{e+p+1}$ then $y<2^{e+1}$ is
+strictly below half the upward spacing at $z$, a contradiction.
+Otherwise $z$ is at most the predecessor of $2^{e+p+1}$, which is
+$2^{e+p+1}-2^{e+1}$. Hence the next path value is at most $2^{e+p+1}$.
+After $h-1$ steps its binade index is at most
+$\floor{\log_2 x}+(h-1)(p+1)$. Just before the final step this
+index must be at least $a-p$, since one child contains $A$ and a
+sibling in binade $a$ or higher would absorb a smaller path value.
+Rearranging gives $x\ge 2^{a+1-(p+1)h}$. Apply this argument one
+leaf at a time.
+
+To see sharpness, put $D=2^{p+1}$ and use one leaf $1$ and the $h$
+leaves $z_j=(D-2)D^{j-1}$, $1\le j\le h$. Fill the remaining
+positions with copies of $2^{-h-2}$. An all-filler subtree sums
+exactly to at most $1/4$. By monotonicity the same bound holds
+when a zero replaces a filler. A subtree containing just one distinguished
+leaf $z_j$ and fillers returns $z_j$. Place $z_j$ in the sibling of
+size $2^{j-1}$ on the path of the unit leaf. At step $j$ the raw sum
+$D^{j-1}+z_j$ is a midpoint rounding upward to $D^j$.
+Without the unit, any subtree containing a $z_j$ returns its largest
+such leaf, by induction since $z_{j-1}<D^{j-1}$, half the upward
+spacing at $z_j$. This holds whether the unit is replaced by zero or
+another filler. Pairing the unit first with $z_h$ also returns $z_h$
+at the root when $h\ge2$. Since $a=(p+1)h-1$, the unit lies exactly
+at~\eqref{eq:cut}. Indeed $A\le(2-2/H)2^a$, so
+$\tau\le 2^{a+1-(p+1)h}$ with equality in this example.
+The binade formulation can discard more when $A$ lies lower in its
+binade. At $h=1$ the pair $1,2^{p+1}-2$ proves sharpness for
+preserving the individual value.
+
+The surviving positive inputs occupy at most $(p+1)h$ binades,
+each with $2^{p-1}$ values. Including zero gives the stated bound
+on $t$. For a submultiset with count vector $d\le c$ and size a
+power of two, let $D_d(y)$ count layouts of a prescribed set of
+these labels with root $y$. A single label has one layout.
+For every ordered split $r+s=d$ into equal halves and every pair
+of child outputs $u,v$, add
+\[
+          \left(\prod_i\binom{d_i}{r_i}\right)D_r(u)D_s(v)
+       \quad\text{to}\quad D_d(\rn(u+v)).
+\]
+The binomial factors choose which labels go left. Each layout has
+one such split. Across all states the pair $(r_i,s_i)$ ranges over
+nonnegative counts with $r_i+s_i\le c_i$. These pairs determine $d$,
+so there are at most $\prod_i\binom{c_i+2}{2}$ state-split choices.
+By Theorem~\ref{th:width} a state of height $\ell\ge1$ has at most
+$2\ell$ outputs, uniformly in $p$. A leaf or an all-zero state has
+one. For extrema, monotonicity allows keeping only the two endpoints.
+
+Each count is at most $n!$. Monotonicity and exact doubling bound
+every subtotal by $nA$, so its binade index is at most $a+h$ when positive.
+Thus each split costs polynomial bit time. To recover errors, use
+the \emph{original} exact total. Replacing values by zero preserves
+the root of every labeled layout, but can change the exact total.
+\end{proof}
+
+\paragraph{The cost of listing every split.}
+There are inputs for which every type matters and the top split alone
+gives $2^{\Omega(h^2)}$ histograms. Modify the sharpness example.
+For $i<h$ use a whole block of $2^{i-1}$ copies of
+$(D-2)(D/2)^{i-1}$, still summing to $z_i$ by exact doubling.
+Use $A=z_h$ with $2^{h-1}-1$ units in the final sibling. These
+units are absorbed since even their total is below $D^{h-1}$.
+The distinguished unit and the successive blocks again give $D^h$.
+Deleting any intermediate type misses its midpoint and hence every
+later one. Removing all units also lowers the result by monotonicity.
+Without $A$ the last sibling contributes at most $2^{h-1}$, so the
+result again drops. There are $2^{h-1}$ units. Omitting $A$ from
+the left half, independently choose any subcount of each intermediate
+type and fill the remaining positions with units. This gives at least
+$\prod_{i=1}^{h-1}(2^{i-1}+1)\ge2^{(h-1)(h-2)/2}$ left histograms.
+This counts states in an explicit enumeration. It gives no lower
+bound on a decision algorithm that avoids listing them.
+
+\subsection{Counting equality cases}\label{sec:rare}
+We next classify the layouts that attain the lower endpoint
+in~\eqref{eq:enclosure}. This yields an exact counting problem
+inside the general $\shp$-complete one and proves the sampling law.
+
+\begin{theorem}[Labeled equality count]\label{th:tight}
+Let the leaves be positive, $h\ge1$, $p\ge2$, $H=2^p$, $m=n/2$ and
+$K=H/2$. Set $y=S/(1+1/H)^h$, $C_j=yH^{-j}$ and
+$m_j=\binom{h-1}{j}$ for $0\le j<h$. The root $y$ is attainable
+if and only if $y$ is a power of two and the leaves admit a partition
+into $m_j$ pairs at each scale $j$, each of the form
+\begin{equation}\label{eq:pair}
+ \frac{C_j}{H}\{s,H+1-s\},\qquad 1\le s\le K,\quad s\in\mathbb Z.
+\end{equation}
+When possible, the counts $a_{js}$ of the pair types are unique.
+Writing $b_j=a_{j1}$, the number of successful labeled permutations is
+\begin{equation}\label{eq:equality}
+ 2^{n-1}\left(\prod_j m_j!\right)
+ \left(\prod_{j,s} a_{js}!\right)
+ \prod_{j=1}^{h-1}\binom{b_{j-1}+b_j}{b_j}.
+\end{equation}
+It can be computed in polynomial bit time even when precision varies.
+\end{theorem}
+
+\begin{proof}
+Every leaf contributes positively to the expansion of the root.
+A single strict local inequality would make the final lower bound
+strict. By the midpoint argument in Theorem~\ref{th:width}, local
+equality requires a power-of-two result $C$ and a raw sum
+$C+C/H$. Conversely the tie rounds down to $C$. At every node with
+two internal children their outputs must both be powers of two.
+The binary expansion forces the unordered pair $\{C,C/H\}$.
+Following these choices down $h-1$ levels gives the $m_j$ bottom
+targets.
+
+At a bottom node with output $C$, scale by the power of two $H/C$.
+The two operands sum to $H+1$.
+Neither exceeds $H$, since the next float is $H+2$. The larger is in
+$[(H+1)/2,H]$ and is therefore an integer. The other is also an
+integer. This proves~\eqref{eq:pair}, including representability and
+the fact that the two operands always differ. The prescribed splits
+realize equality whenever the pairs exist.
+
+The scale intervals $[C_j/H,C_j]$ have disjoint interiors. An
+interior value must scale to an integer in $[2,H-1]$. This fixes
+its scale and complement, and the two values must occur equally
+often. The unused pair slots in row
+$j$ then fix $b_j$. The boundary value $C_j$ must occur exactly
+$b_{j-1}+b_j$ times, with $b_{-1}=b_h=0$ and $C_h=yH^{-h}$.
+These checks suffice. Monotonicity and exact doubling bound the
+root between $\max X$ and $n\max X$. To find a candidate $y$, try
+the at most $h+1$ powers of two in this interval and compare
+$S$ with $y(1+1/H)^h$ using sparse dyadics. Only observed types need
+to be stored. Thus testing compatibility avoids iterating through $K$.
+
+There are $2^{m-1}$ ways to orient the child outputs above the bottom
+level and
+$\prod_j m_j!/\prod_{j,s}a_{js}!$ assignments of pair types to
+the bottom nodes. Each pair has two orientations. Each resulting
+value string has as many labelings as the product of its value
+multiplicity factorials. For an interior pair this contributes
+$(a_{js}!)^2$. At a scale boundary it contributes
+$(b_{j-1}+b_j)!$. Collecting factors gives~\eqref{eq:equality}.
+All choices can be recovered from the evaluated labeled layout.
+\end{proof}
+
+\begin{theorem}[Least probability at equality]\label{th:family}
+Let $q_p^{\rm eq}(h)$ be the minimum of $\Pr[Y=S/(1+1/H)^h]$ over
+positive multisets for which that event is possible. With the notation
+of Theorem~\ref{th:tight},
+\[
+ q_p^{\rm eq}(h)=\frac{2^{n-1}}{n!}\prod_{j=0}^{h-1}m_j!
+ \quad\Longleftrightarrow\quad
+ \max_j m_j\le K .
+\]
+For all $h\ge1$ and $p\ge2$ we can find the minimum and an attaining
+multiset in $O(n\log n)$ integer arithmetic operations on numbers
+of bit length polynomial in $n$ and $p$. Uniformly in $p\ge2$,
+\begin{equation}\label{eq:asym}
+ \log_2\frac1{q_p^{\rm eq}(h)}
+ =\frac n2\left(\frac12\log_2 h+
+           \min\{h,p+\tfrac12\log_2 h\}\right)+O(n).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+At any power-of-two target $y$, each choice of nonnegative integer
+pair counts with row sums $m_j$ defines a feasible multiset
+by~\eqref{eq:pair}. Equation~\eqref{eq:equality} gives the lower
+bound $2^{n-1}(\prod_j m_j!)/n!$ on the probability. To attain it,
+all $a_{js}$ must be zero or one, so $m_j\le K$ is necessary.
+Conversely, if this holds, use distinct interior types in each row,
+adding the boundary type $s=1$ only in rows with $m_j=K$.
+Two adjacent rows cannot both require it. Equal consecutive binomial
+coefficients occur only at the center when $h-1=2r+1$, where
+\[
+ \binom{2r+1}{r}=(2r+1)
+ \left(\binom{2r}{r}-\binom{2r}{r+1}\right).
+\]
+For $r\ge1$ this has an odd divisor greater than one, whereas $K$
+is a power of two. For $r=0$ the coefficient is $1<K$. Thus every
+overlap factor in~\eqref{eq:equality} is one, proving sufficiency.
+
+For the general algorithm, only the boundary counts $b_j$ link
+adjacent rows. With these counts fixed, spread the remaining $m_j-b_j$
+pairs evenly over the $K-1$ interior types. Moving a unit from a count
+$u$ to a count $v$ with $u>v+1$ multiplies the factorial product by
+$(v+1)/u<1$. Let $B(t)$ be the resulting
+product for $t$ pairs. For $t=(K-1)v+r$ with $0\le r<K-1$,
+\[
+                  B(t)=(v!)^{K-1-r}((v+1)!)^r .
+\]
+Dropping the fixed factor $2^{n-1}\prod_j m_j!$, initialize
+$D_{-1}(0)=1$ with no other state and minimize by
+\begin{equation}\label{eq:chain}
+ D_j(b)=B(m_j-b)\min_{0\le a\le m_{j-1}}
+                 D_{j-1}(a)\frac{(a+b)!}{a!},\quad 0\le b\le m_j ,
+\end{equation}
+where $m_{-1}=0$. Here $D_j(b)$ is the least remaining product
+through row $j$ with $b_j=b$. The transition uses
+$b!\binom{a+b}{b}=(a+b)!/a!$. Multiply the least final entry by
+the fixed factor and divide by $n!$ to get the probability.
+Recover a minimizing profile by tracing the predecessors back.
+Choosing $y=H^h$ gives integer leaves.
+
+For $a'>a$, the ratio of the candidate cost at $a'$ to that at $a$
+increases with $b$. Each increment multiplies this ratio by
+$(a'+b+1)/(a+b+1)>1$. Thus the smallest minimizing predecessor
+is nonincreasing in $b$. Find this predecessor $a_*$ at the middle
+$b$. Recurse on smaller $b$ with $a\ge a_*$ and on larger $b$ with
+$a\le a_*$. At each recursion depth the predecessor
+intervals have disjoint interiors. Including endpoints costs at most
+$O(m_{j-1}+m_j+1)$ per depth, with $O(\log(n+1))$ depths.
+Precompute factorials through $n$ and use repeated squaring for
+$B(t)$, skipping powers of one. Every other exponent is at most $t$.
+Summing over rows uses $\sum_j m_j=n/2$ and gives $O(n\log n)$
+operations. Counts have $O(n\log n)$ bits by~\eqref{eq:equality},
+and each constructed leaf has at most $ph+1$ bits.
+
+For the asymptotics use base-two logarithms and let $T$ be the
+entropy of $J\sim{\rm Bin}(h-1,1/2)$. We have $T=\tfrac12\log h+O(1)$.
+The largest point probability is $O(h^{-1/2})$ by the central
+binomial estimate, giving the lower bound. For the upper bound compare
+with the distribution proportional to
+$2^{-|j-(h-1)/2|/\sqrt h}$. Its normalizer is $O(\sqrt h)$, and
+$\mathbb E|J-(h-1)/2|\le\sqrt h/2$. Nonnegativity of relative entropy
+gives the claim.
+
+Using $\log(t!)=t\log t+O(t)$ with $0\log0=0$ yields
+$\sum_j\log(m_j!)=m(\log m-T)+O(n)$.
+The joint entropy of scale and pair type for a uniform bottom node
+is at most $T+\log K$. Hence
+\[
+ \sum_{j,s}\log(a_{js}!)\ \ge\
+ m\max\{0,\log m-T-\log K\}-O(n).
+\]
+Balancing across all $K$ types in each row bounds every count by
+$1+O(m/(K\sqrt h))$. For this choice
+$\sum_{j,s}\log(a_{js}!)\le m\log(\max_{j,s}a_{js})$, matching
+the lower bound to $O(n)$. The logarithm of the overlap product
+lies between zero and $\sum_{j=1}^{h-1}(b_{j-1}+b_j)\le 2m$.
+Subtracting the logarithm of the least count in~\eqref{eq:equality}
+from $\log(n!)$ now gives
+\[
+ \log\frac1{q_p^{\rm eq}(h)}
+ =m\big(T+\min\{\log m,T+\log K\}\big)+O(n).
+\]
+Substitute $\log m=h-1$ and $\log K=p-1$ to get~\eqref{eq:asym}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:rare}]
+The support assertion is Theorem~\ref{th:width}. To obtain the
+probability floor, replace small values as in Theorem~\ref{th:quasi}.
+This preserves the event for every permutation. With $t$ surviving
+types including a possible zero, all type strings have equal weight.
+There are at most $\min\{n!,t^n\}$ such strings. As
+$\log_2 t=O(p+\log_2 h)$, every positive probability is at least
+$2^{-O(n\min\{h,p+\log_2 h\})}$. The all-zero input is immediate.
+For the reverse bound use $q_p(h)\le q_p^{\rm eq}(h)$ and
+\eqref{eq:asym}. The main term dominates the $O(n)$ remainder
+uniformly as $h$ grows. The equality witnesses are positive and
+the event is their minimum output.
+\end{proof}
+
+\paragraph{Two exact binary64 examples.}
+The recursive input of Rump and Jeannerod~\cite[p.~696]{rj14},
+used there to study errors with a different tie rule, takes only
+$s=1$ in~\eqref{eq:pair}. With target one it has $\binom hj$ copies
+of $H^{-j}$ for $0\le j\le h$. For ties to even the probability
+of returning one is
+\[
+                 \frac{2^{n-1}}{n!}\prod_{j=0}^h\left(\binom hj\right)! ,
+\]
+where the factorial applies to the entire binomial coefficient.
+At $p=53,h=8$ this is $6.17616737\cdot10^{-113}$ to nine significant
+digits. Since $\max_j m_j=\binom73=35<2^{52}$, we may choose
+$s=2,\ldots,m_j+1$ in each row. Theorem~\ref{th:family} gives the
+exact optimum in the equality family,
+\[
+       q_{53}^{\rm eq}(8)=
+       \frac{2^{255}}{256!}\prod_{j=0}^{7}\left(\binom7j\right)!
+                   \simeq 4.77824095\cdot10^{-304}.
+\]
+Both examples use normal inputs between $2^{-424}$ and one, with no
+exceptional exponents in any addition. Every other root is at least
+$1+2^{-52}$. Thus seeing the minimum is equivalent to refuting the
+lower bound $Y\ge1+2^{-52}$. For a specified event of probability
+$q$, $s$ independent trials succeed with probability $1-(1-q)^s$.
+For disagreement among the trials themselves, the relevant
+probability is~\eqref{eq:detect}. Other outputs can differ long before
+the minimum appears.
+
+\section{What changes at fixed precision?}\label{sec:fixed}
+At fixed $p$, Theorem~\ref{th:quasi} gives a quasipolynomial bound in
+$n$ with polynomial bit overhead for unbounded exponent spread.
+For a fixed finite alphabet the bound is polynomial, but its exponent
+depends on the alphabet size. Binary32 alone has $254\cdot 2^{23}$
+positive normal values. We first give a test that reduces the number
+of distinct inputs in some instances. We then examine two limits of
+reasoning with counts. Fractional counts can predict an unattainable
+root, and a prescribed matching of swaps can make the initial positions
+decisive even with only two input values.
+
+\begin{lemma}[Removing a whole tail]\label{lem:mass}
+Put $q=p/(p+1)$. Partition the positive inputs into a nonempty
+retained set with minimum in $[2^b,2^{b+1})$ and a tail $G$.
+All entries of $G$ may be replaced by zero if
+\[
+                       \sum_{x\in G}x^q<2^{(b-p)q}.
+\]
+This preserves every individual layout.
+\end{lemma}
+\begin{proof}
+For $x\ge y\ge0$, $(x\oplus y)^q\le x^q+y^q$. To prove it
+assume $x>0$ and put $u=2^{-p}$ and $t=y/x$.
+For $0<t\le u$, nearest rounding gives $x\oplus y\le x+2y$,
+since $x$ itself is a candidate. Also
+$(1+t^q)^{1/q}\ge 1+t^q/q\ge1+2t$, using $u^{q-1}=2^q\ge2q$.
+For $u\le t\le1$ the function
+$(1+t^q)^{1/q}/(1+t)$ is nondecreasing, as differentiation shows.
+At $u$ it is at least $(1+2u)/(1+u)$. Adjacent positive floats have
+ratio at most $1+2u$, and rounding up requires at least their midpoint.
+Thus $(x\oplus y)/(x+y)\le (1+2u)/(1+u)$. The zero case is immediate.
+
+Induction now bounds the output of any subtree made of tail entries
+and zeros by $(\sum_{x\in G}x^q)^{1/q}<2^{b-p}$. Its first sibling
+with a retained input has value at least $2^b$ by monotonicity.
+Half the upward spacing there is at least $2^{b-p}$, so the tail
+subtree contributes zero.
+\end{proof}
+
+For a rational sufficient test, round each summand up to
+$2^{\ceil{q(1+\floor{\log_2 x})}}$ for $x>0$, and the right side
+down to $2^{\floor{q(b-p)}}$. Scaling all values first by a common
+power of two keeps the test valid. To compare powers with widely
+separated exponents, carry equal exponents in a sparse list.
+The test can remove values above the individual cutoff. For example,
+fix $p\ge2$, take one unit
+and $2^{\floor{h/4}}$ copies of $2^{-j}$ for each
+$\ceil{h/2}\le j\le h$, filling unused slots with zeros.
+The sum of the tail powers is
+$O(2^{h/4-qh/2})=o(1)$, while the multiplicity product in
+Theorem~\ref{th:quasi} before the group test is $2^{\Theta(h^2)}$.
+After either truncation the algorithm is polynomial whenever
+$\sum_i\log_2(c_i+1)=O(h)$. In particular this includes a constant
+number of arbitrarily frequent values plus $O(h)$ exceptional leaves
+at unrestricted exponents.
+
+\subsection{A gap in the linear relaxation at fixed precision}\label{sec:convex}
+The number of distinct answers is only logarithmic. One might try
+to test each candidate by replacing whole subtrees with a fractional
+flow. At height $d$ introduce a variable for the number of uses of
+each transition $u,v\mapsto u\oplus v$. At each intermediate value
+the incoming count must equal its consumption one level up, with a
+pair $u,u$ consuming two copies. The leaf supply is the histogram
+$c$, and at the root impose one unit at the desired target.
+Nonnegative integer counts suffice to construct a layout. At each
+level, take the prescribed numbers of disjoint pairs of available
+subtrees. After the cutoff, the positive inputs occupy $O_p(h)$
+binades. A parent lies between its larger child and twice that
+child, so at most $h$ more binades occur. At fixed precision this
+gives $O_p(h)$ possible values per level and a polynomial-size
+linear relaxation.
+
+\begin{theorem}[An integer hole in the convex hull]\label{th:hole}
+For every $p\ge16$ there are three histograms $c^-,c^0,c^+$ of
+32 positive integers with the same exact sum, with
+$2c^0=c^-+c^+$, and adjacent floats $F,F+U$ such that
+\[
+        \calY(c^-)=\calY(c^+)=\{F,F+U\},
+        \qquad \calY(c^0)=\{F\}.
+\]
+All computations fit within the normal ranges of binary32 and binary64
+at their respective precisions. Thus even the convex hull of all
+histograms admitting $F+U$ contains an integer false positive.
+\end{theorem}
+
+\begin{proof}
+Set $B=16384$, $H=2^p$, $G=(H+2)B$, $R=4HB$,
+$F=5HB$ and $U=8B$. Use $G,R$, 24 ones, and six items of value
+$1088a$. Choose the six coefficients in one row of the table.
+\[
+\begin{array}{c|l|l}
+  &\text{coefficients}&\text{groups of sum 16}\\\hline
+ c^- & 2,3,3,7,7,10 & (3,3,10),\ (2,7,7)\\
+ c^0 & 2,2,3,7,8,10 & \text{none}\\
+ c^+ & 2,2,2,8,8,10 & (2,2,2,10),\ (8,8)
+\end{array}
+\]
+The midpoint relation holds coordinate by coordinate.
+All rows sum to $F+67608$ in physical units. The middle row has
+no subset of sum 16. With 10 one needs 6, which is unavailable.
+Without 10 the complementary subset would contain it.
+
+Every subtree without $G$ or $R$ sums exactly because the small
+inputs total $34840<2^{16}$. That total is below $3B$. Along the
+path from $G$ until it meets $R$, each sibling therefore adds zero
+or $2B$, the spacing at $G$. Even five such increments leave the
+result in the same binade.
+An increase requires coefficient mass at least 16 because
+$15\cdot1088+24<B$. Two increases exhaust all 32 units and require
+the displayed partition. Conversely, each displayed pair of groups
+fits the successive sibling blocks of sizes 4 and 8, padded with
+ones as necessary. Place $R$ in the other half. Each group then
+exceeds the midpoint since $16\cdot1088>B$.
+
+At $R$ the spacing is $8B$, so all small siblings are absorbed.
+With $j=0,1,2$ increases on the other path, the join is
+$F+(2+2j)B$ before rounding. The index $F/(8B)$ is even. Thus
+$j=0,1$ return $F$ and $j=2$ returns $F+U$. All later small
+siblings are absorbed as well. Pairing $G$ with $R$ first always
+realizes $F$.
+\end{proof}
+
+Averaging the two successful integral flows gives a feasible
+fractional flow with the middle histogram. The same argument rules
+out any formulation whose feasible histograms are obtained by
+projecting a single convex set in the original counts and continuous
+auxiliary variables, even if correctness is required only on integer
+histograms. It applies both to attainment of the specified upper
+value and to existence of two distinct roots. It does not rule out
+integer auxiliary variables, disjunctions or other polynomial
+algorithms. Appendix~\ref{app:one} makes the distinction concrete.
+
+\subsection{Three consecutive values under free permutation}\label{sec:fib}
+We now prove the free-permutation part of Theorem~\ref{th:fixed}.
+Consider three consecutive significands $b-1,b,b+1$ in one binade
+with unit spacing and odd $b$. At height $j$ write the rounded result
+as $2^j(b+a)$ for $a\in\{-1,0,1\}$. The parent combines offsets by
+\[
+                a\star a'=\operatorname{sgn}(a+a').
+\]
+Indeed the normalized average is either exact or a half-integer,
+and either tie rounds away from odd $b$. This is the two-state Fitch
+rule under the identification of $-$ and $+$ with singletons and
+$0$ with their union. The minimum winning count for a two-color
+perfect tree is the Fibonacci result of Steel and Charleston
+\cite[p.~372]{steel}. We require the whole tradeoff when the number
+of neutral leaves is also prescribed.
+
+The signs $-,0,+$ below refer to offsets. A neutral leaf has value
+$b$. Write $F_1=F_2=1$ and $F_{i+2}=F_{i+1}+F_i$. Let $A_h(k)$ be
+the largest number of minus leaves that permit a positive root with
+at most $k$ plus leaves and all remaining offsets neutral. Put
+$A_h(0)=-1$.
+For $k\ge1$ start at zero and add the first $k-1$ entries of
+\begin{equation}\label{eq:fib}
+ \underbrace{2^{h-2}}_{F_1\ \mathrm{copy}},
+ \underbrace{2^{h-3}}_{F_2\ \mathrm{copy}},
+ \ \ldots,\,
+ \underbrace{2^{h-1-j},\ldots,2^{h-1-j}}_{F_j\ \mathrm{copies}},
+ \ \ldots,\ \underbrace{1,\ldots,1}_{F_{h-1}\ \mathrm{copies}},
+ \ 0,0,\ldots
+\end{equation}
+where the positive runs are indexed by $1\le j<h$ and are absent
+for $h\le1$. The result is $A_h(k)$.
+
+\begin{lemma}[All roots from counts]\label{lem:fib}
+For minus and plus counts $l,r$ and $n-l-r$ neutral leaves,
+$+$ is possible iff $l\le A_h(r)$, and $-$ iff $r\le A_h(l)$.
+Zero is possible for all-neutral leaves, or when $s=\min(l,r)>0$,
+$h\ge1$ and
+\[
+                \max(l,r)\le n/2+A_{h-1}(s).
+\]
+With no neutral leaves, a given sign is attainable exactly when it
+appears at least $F_{h+2}$ times. A neutral root is attainable exactly
+when each sign appears at least $F_{h+1}$ times.
+\end{lemma}
+
+\begin{proof}
+Let $C_h(k)$ be the analogous capacity for a nonnegative root.
+Then $C_h(0)=C_0(k)=0$, $A_0(k)=0$ for $k\ge1$, and for $h,k\ge1$
+\begin{align}
+ A_h(k)&=\max_{1\le i\le k}
+       \{A_{h-1}(i)+C_{h-1}(k-i)\},\label{eq:plus}\\
+ C_h(k)&=2^{h-1}+A_{h-1}(k).\label{eq:nonneg}
+\end{align}
+A positive parent needs a positive child and a nonnegative sibling.
+For~\eqref{eq:nonneg}, one positive child allows an all-minus sibling.
+This is best among pairs having a positive child. For two neutral
+children a zero budget on one side gives at most $2^{h-1}$ minuses
+in total. With positive budgets $i,j$ and $h\ge2$, induction bounds
+their total by
+$2^{h-1}+A_{h-2}(i)+A_{h-2}(j)\le2^{h-1}+A_{h-1}(k)$,
+since two positive children give a positive parent. At height one
+the claim is immediate.
+
+Starting with $A_h(1)=0$, let $D_h$ denote the list of positive
+successive increments for larger budgets. Both $D_0,D_1$ are empty.
+For $h\ge2$, the increments on the two sides of~\eqref{eq:plus}
+are nonincreasing by induction. The second list starts with
+$2^{h-2}$ by~\eqref{eq:nonneg}. Taking the largest remaining
+increment on either side always respects the prefix constraints,
+so $D_h$ is the sorted union of $D_{h-1}$, $\{2^{h-2}\}$ and
+$D_{h-2}$. This proves~\eqref{eq:fib}.
+
+Any smaller minus count and larger plus count consistent with the
+tree size are available by monotonicity, replacing minuses by zeros
+and then zeros by pluses. For a zero root orient the minority sign
+as plus. The nonnegative capacity gives necessity. If $s>0$, put
+all $s$ pluses and $\max(0,\max(l,r)-n/2)$ minuses together in a
+positive child. The other child has minuses and zeros only, hence
+is negative. With just one nonzero sign cancellation is impossible.
+
+The positive increments stop at budget
+$1+\sum_{j=1}^{h-1}F_j=F_{h+1}$ for $h\ge1$.
+Their sum $S_h$ satisfies $S_1=0$ and $S_{h+1}=2S_h+F_h$,
+so $S_h=2^h-F_{h+2}$. With no neutral leaves, $n-r\le A_h(r)$
+therefore first holds at $r=F_{h+2}$.
+For cancellation, two height-$h-1$ children of opposite signs require
+$F_{h+1}$ of each sign, and the capacity test gives sufficiency.
+If both children are neutral, induction requires at least $2F_h\ge
+F_{h+1}$ of each sign. The one-leaf case is direct.
+\end{proof}
+
+Each run contributes its length times a power of two, with the last
+run truncated to fit the budget. Updating the Fibonacci numbers in
+order takes $O(h+1)$ operations on a constant number of $O(h+1)$-bit
+words. For just two consecutive values
+in the same binade, every mixed pair rounds toward the same even
+endpoint after normalization. A single occurrence of that endpoint
+then forces the root under any placement.
+
+\subsection{One fixed matching of permitted swaps}\label{sec:switch}
+We realize the occurrence construction of Boros et al.\
+\cite[Appendix A.2.2, Proposition A.5]{boros} by rounded addition.
+Related complementary-pair hardness appears in
+Kozachinskiy~\cite[Theorem 3]{koza}. A CNF formula is satisfiable
+exactly when one can select at least one literal in every clause
+without selecting both polarities of any variable. Such a selection
+extends to a satisfying assignment. Conversely, one may select all
+true literals of a satisfying assignment. We implement these two
+checks in separate halves of a perfect tree. Each switch records
+one choice in both halves.
+
+Encode false and true as $(-,0)$ in the low encoding and $(0,+)$ in
+the high encoding. The operation $\star$ implements AND in the low
+encoding and OR in the high one. Joining an equal-size positive
+subtree converts low to high, a negative one converts high to low,
+and a neutral subtree preserves either encoding.
+
+Start with a nonempty CNF formula whose clauses are nonempty sets
+of literals. Take $d$ to be the smallest power of two at least two
+that bounds both the variable count and the clause count, or a
+larger power of two for padding. Repeat the last clause to reach
+$d$ columns and
+use $2d$ rows in order $x_1,\neg x_1,\ldots,x_d,\neg x_d$.
+Use two copies of the array of cells, one in row order on the left
+and one in column order on the right. Each cell holds two leaves
+on each side. Match the first leaves of its copies. These $2d^2$
+pairs are disjoint. The table gives the contents after each choice.
+\[
+\begin{array}{l|cc|cc}
+ &\text{left pair}&\text{right pair}&
+ \text{left offset}&\text{right offset}\\ \hline
+ \text{occurrence, kept} &--&++&-&+\\
+ \text{occurrence, swapped} &+-&-+&0&0\\
+ \text{absent, either choice}&-+&-+&0&0
+\end{array}
+\]
+A kept occurrence is selected. An absent cell exchanges equal leaves.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small,line width=1pt,x=0.72cm,y=0.68cm]
+\foreach \y/\lab in {1/{variable},0/{clause}}{
+ \node[anchor=east,ink] at (-.1,\y) {\lab};
+ \draw[ink] (0,\y-.36) rectangle (16,\y+.36);
+ \fill[ink!7] (8.02,\y-.34) rectangle (15.98,\y+.34);
+ \node at (12,\y) {$8d$ minus leaves};
+ \draw[ink] (8,\y-.36)--(8,\y+.36);
+ \draw[ink] (4,\y-.36)--(4,\y+.36);}
+\foreach \x/\lab in {0/{$x_i$},4/{$\neg x_i$}}{
+ \fill[link!10] (\x+.02,.66) rectangle (\x+1.98,1.34);
+ \draw[ink] (\x+2,.64)--(\x+2,1.36);
+ \node at (\x+1,1) {\lab};\node at (\x+3,1) {$2d$ plus};}
+\fill[link!10] (.02,-.34) rectangle (3.98,.34);
+\node at (2,0) {$2d$ pairs};
+\node at (6,0) {$4d$ neutral block};
+\node[above] at (0,1.37) {$0$};
+\foreach \x in {4,8,16} \node[above] at (\x,1.37) {$\x d$};
+\end{tikzpicture}
+\caption{Each row of the drawing shows one aligned block of $16d$ leaves.
+The shaded cell arrays have different orders. A switch reaches from a
+literal row in a variable block to its corresponding position in a
+clause block.}\label{fig:blocks}
+\end{figure}
+
+Figure~\ref{fig:blocks} shows the two blocks. On the left each
+literal row of $2d$ leaves computes the low-encoded
+AND of the nonselection bits. Append $2d$ plus leaves to convert it.
+Combine the two rows of a variable by OR, and append $8d$ minus leaves
+to convert back. A $16d$-leaf block thus accepts if at least one
+polarity has no selections. On the right each column of $4d$ leaves
+computes the high-encoded OR of its selections. Append $4d$ leaves
+in $(-,+)$ pairs to preserve the result, then $8d$ minus leaves
+to convert it. All remaining joins are low-encoded ANDs. The core
+has $32d^2$ leaves and returns $0$ on acceptance and $-$ otherwise.
+Swapping every occurrence always rejects.
+
+\paragraph{Centering the exact sum.}
+Each cell across both copies uses two plus leaves. Row conversions
+use $4d^2$ more and neutral blocks $2d^2$ more, for a total of
+$10d^2$ pluses and $22d^2$ minuses. Append an equal-size fixed
+sibling repeating the sixteen-leaf word $(+)^{11}(-)^5$.
+Its eight-leaf children have signs $+$ and $0$, so the sibling
+returns $+$. Now $n=64d^2$, the histogram is exactly balanced and
+the exact sum is $nb$. The root outputs are $nb$ on rejection
+and $n(b+1)$ on acceptance. Since rejection is always attainable,
+the root is invariant precisely for unsatisfiable formulas. The same
+equivalence holds for universal correct rounding and exactness.
+A mask giving a different answer from the all-swapped mask certifies
+nonreproducibility in polynomial time. The matching depends only on
+$n$ and can be empty for sizes outside the construction.
+
+Flipping a single minus in the fixed sibling to plus keeps its
+positive output by monotonicity. The true total becomes $nb+2$.
+The worst errors are now $2$ and $n-2$, so testing $E\le2$ is
+$\cnp$-complete. A two-sided factor $\alpha$ separates the two
+cases whenever $2\alpha<(n-2)/\alpha$. Hence under prescribed
+swaps no polynomial-time $o(\sqrt n)$-factor estimate exists
+unless $\mathrm P=\np$.
+
+\paragraph{Counting and rarity at fixed precision.}
+Counting solutions of positive 1-in-3 SAT is $\shp$-hard
+\cite[Lemma 2.1]{bosboom}, \cite[proof of Theorem 3.3]{tetris}.
+We may assume three distinct variables per clause. If needed,
+the exact-one triples $(a,u,v),(a,u,w),(a,v,w)$ on fresh variables
+uniquely force $a=1$ and $u=v=w=0$. Replace a repeated occurrence
+of $x$ with a fresh $z$ and add $(x,t,u),(z,t,u)$ with a fresh $t$.
+This forces $z=x$ with a unique extension.
+
+Include one ordinary clause $(x_i\vee\neg x_i)$ for each variable
+so every accepting selection determines its assignment. Replace
+each exact-one constraint on
+$x,y,z$ by the positive clause and the three negative pair clauses
+$(\neg x\vee\neg y)$, $(\neg x\vee\neg z)$, $(\neg y\vee\neg z)$.
+These enforce exactly one true variable. The positive clause and two
+of the negative pairs then have a unique consistent selection, and
+the remaining pair has three, one for each nonempty subset of its
+two true literals. With $c$ exact-one constraints the multiplicity
+is $3^c$.
+
+Let $w$ be the least power of two at least the current column count
+and take $d=4w$. Introduce $w$ fresh variables $y_i$, with unit
+clauses $\neg y_i$. Fill the remaining at least $2w$ columns with
+copies of $(\neg y_1\vee y_2\vee\cdots\vee y_w)$. Each has exactly
+one consistent selection. If $a$ cells are absent, division of the
+accepting mask count by $2^a3^c$ recovers the source count in one
+query. A mask is verified in polynomial time. Each of at least $2w$
+padding columns fixes all $w$ of its occurrence bits on acceptance.
+Since $n=64d^2=1024w^2$, the exceptional output has probability
+at most $2^{-n/512}$ under uniform masks, even for satisfiable
+instances. This completes Theorem~\ref{th:fixed}.
+
+\paragraph{When the swaps are local.}
+Discard swaps of equal values. For each subtree, its crossing set
+consists of the swaps with exactly one endpoint in the subtree.
+Let $w_*$ be the maximum size of such a set. For each assignment of
+the crossing bits, store the least and greatest possible result of
+the subtree. At a leaf the assignment determines its value.
+
+If the children have crossing sets $A$ and $B$, the parent has
+crossing set $A\mathbin{\triangle}B$. Enumerate assignments on
+$A\cup B$ so both children agree on every shared bit. All remaining
+swaps internal to the children are independent. By monotonicity,
+adding the two minima gives an attainable minimum for this assignment,
+and likewise for the maxima. Take extrema over the bits in $A\cap B$
+to obtain the parent table. Since
+\[
+  2|A\cup B|=|A|+|B|+|A\mathbin{\triangle}B|\le 3w_*,
+\]
+the two root extrema cost at most $2(n-1)2^{\floor{3w_*/2}}$
+rounded additions for arbitrary input values. If each swap stays
+within an aligned block of constant size, this cost is linear.
+
+\paragraph{Finite exponent ranges.}
+For ordinary sums the asymptotic fixed-$p$ statement assumes enough
+exponent range to contain $n(b+1)$. The normalized recurrence can
+also be run as $u,v\mapsto\rn(u+v)/2$ at every internal node.
+Division by two is exact here. The values and the temporary sums stay
+in two adjacent binades for arbitrary height, so the decision and
+counting results for swaps apply to this averaging operation even
+in binary32 or binary64. This qualification matters for a fixed
+finite format and an unbounded sequence of input lengths.
+
+\section{Finite examples and experiments}\label{sec:checks}
+The first two examples illustrate the difference between choosing
+a few positions and permuting all the labels. The first fixes all
+but eight slots of the reduction in Section~\ref{sec:guard}.
+The second has a small enough histogram to count every layout.
+We use the latter distribution to interpret a CUDA experiment.
+
+\subsection{Two ways to count layouts}
+\paragraph{A binary64 witness.}
+At $K=21$, compare the multisets $(6,6,6,7,8,9)$ and $(6,6,6,8,8,8)$.
+The first admits $(6,6,9)$ and $(6,7,8)$, and the second admits no
+triple of sum 21. At $p=53$ the construction of Section~\ref{sec:guard}
+uses 128 leaves, $D=2^{24}$ and respectively $\Delta=2^{20},2^{19}$.
+Fix all positions except the eight active slots of the two designated
+quartets. Internal order within a quartet has no effect. There are
+$\binom84=70$ choices of labels for the first quartet. In the first
+instance, three choices of which $6$ to pair with $7,8$, two assignments
+of the triples and two assignments of the tokens give $3\cdot2^2=12$
+exceptional allocations. The second instance has none. Direct binary64
+evaluation confirms both counts for $e=0$ and $e=1$.
+Under uniform permutations of all labels, the first example satisfies
+\[
+ \Pr[Y=F+U]\le 2\binom{64}{44}\Big/\binom{128}{44}
+                     <8.97\cdot10^{-19}
+\]
+by~\eqref{eq:prob}. The fraction $12/70$ applies only to the
+conditional experiment.
+
+\paragraph{A binary32 distribution.}
+For a small independent example let $A=4096$, $U'=4A$, $G=2^{24}A$
+and $R'=2^{24}U'$. The 64 leaves in physical units are
+\[
+ G,\ R',\ A+1,\ \underbrace{A+1-3\cdot59,\ A+1-3\cdot59}_{\text{two copies}},
+ \ 59,\ 118,\ 177,\ 4U'-(3A+3+55)+e,\,
+ \underbrace{1,\ldots,1}_{55\ \text{copies}} .
+\]
+This is a separate finite example with exact sum $343597449216+e$.
+For either $e=0,1$ the histogram recurrence of Theorem~\ref{th:quasi}
+and an independent recurrence counting distinct value strings give
+the same distribution. The two outputs are $343597449216$ and
+$343597481984$. The latter occurs on $165603237888$ of the
+$4996963653857280$ distinct value strings, about $3.31\cdot10^{-5}$.
+Repeated values give the same number of labelings for every string.
+
+Write $q$ for this larger output's probability.
+Equation~\eqref{eq:detect} answers the question in the introduction.
+A thousand independent permutations reveal two outputs with probability
+$1-(1-q)^{1000}-q^{1000}\simeq 0.0326$. The chance first exceeds
+one half at $20\,915$ trials and $95\%$ at $90\,393$. The threshold calculations use exact integer comparisons.
+
+\paragraph{Fixed precision and implementation.}
+We checked Lemma~\ref{lem:fib} against the set of binary64 results
+for all $2\,928$ three-value histograms through height six. Separately, using
+PyTorch 2.12.1 on an arm64 CPU, we explicitly added adjacent pairs at
+each level. With $d=2$ in Section~\ref{sec:switch}, all 256 masks
+for the clauses $(x_1),(x_2)$ gave 64 exceptional and 192 ordinary
+outputs. For $(x_1),(\neg x_1)$ all 256 were ordinary. This held in
+both binary32 and binary64, for exact offsets zero and two.
+Each intermediate value agreed with integer rounding. The same
+explicit-level check covered both witnesses of the first binary64
+instance above and eight specified placements of the binary32 example.
+
+\subsection{Do two CUDA reductions agree on the exceptional layouts?}\label{sec:gpu}
+We compared the explicit tree and a native row reduction on the
+same device using PyTorch 2.12.1, CUDA 12.6 and an NVIDIA RTX A4000.
+We independently shuffled each row of the 64-leaf binary32 example
+with $e=0$ using NumPy 2.4.6, PCG64 seed 20261228. In 32 batches of
+8192 rows we evaluated two functions on identical tensors. One used
+six explicit levels of adjacent-pair addition. The other used
+\code{torch.sum} along the row. Profiling one additional call on
+the last batch identified \code{at::native::reduce\_kernel}.
+The explicit tree has an expected exception count of
+$262\,144q\simeq8.69$ under independent uniform shuffling.
+The observed paired counts were
+\[
+\begin{array}{c|rr}
+ & \text{native exact} & \text{native high}\\\hline
+\text{perfect exact}&262129&8\\
+\text{perfect high}&7&0
+\end{array}
+\]
+where \emph{high} means $32768$ above the exact sum. Every perfect root
+agreed with a separate integer evaluator. Repeating each function on
+the same inputs reproduced its outputs. The two sets of exceptional
+rows were disjoint. Thus the marginal counts alone conceal which
+inputs changed. The profile does not identify the native reduction
+tree. For the two binary64 layouts with $e=0$ in the first example,
+the explicit CUDA tree returned different values and the native sum
+returned the lower value twice.
+
+Appendix~\ref{app:training} asks how these distinctions affect
+classification on a separate workload. Permuting the terms in one
+layer changed logits and trained parameters. All five paired
+comparisons retained the same predictions on the test images.
+
+\section{What remains open}\label{sec:open}
+For positive inputs, even a tree with equal leaf depths can have
+a second output that independent sampling is unlikely to reveal.
+The cost of deciding whether that output exists depends on the
+precision and on the permitted placements.
+
+\paragraph{Free permutations at fixed precision.}
+With fixed $p$ and unrestricted exponents, can a polynomial-time
+algorithm decide reproducibility? Theorem~\ref{th:quasi} leaves
+$O(\log n)$ binades. The example in Section~\ref{sec:prune} still
+admits superpolynomially many ways to divide the histogram at the
+root. A faster decision algorithm could avoid computing the full
+distribution. It must account for the positions occupied by small
+terms even when the additions eventually absorb them.
+
+\paragraph{Detecting variation at fixed precision.}
+Theorem~\ref{th:rare} determines the cost of observing a specified
+output. The rarest output need not control the time to see two
+different values. For a nonconstant root distribution, put
+$\epsilon=1-\max_z q_z$. The probability of missing variation,
+$\sum_z q_z^t$, lies between $(1-\epsilon)^t$ and $(1-\epsilon)^{t-1}$.
+How small can $\epsilon$ be at fixed $p$ under free permutations?
+The examples of Section~\ref{sec:rare} bound the mass of a particular
+minimum while leaving open how the remaining mass is distributed.
+
+\paragraph{Reproducibility.}
+The \href{https://github.com/contiloop/perfect-reductions}{companion
+repository} contains the source, integer reference computations,
+enumeration tests and scripts for the device experiments.
+
+\appendix
+\section{A reproducible certificate for 32 leaves}\label{app:base}
+This Python check enumerates child values modulo twice the parent
+spacing, which preserves error and parity. It bypasses~\eqref{eq:transition}.
+The binary64 quotients are exact dyadics with numerators below 128
+and denominators at most 32. \code{round} uses ties to even.
+Ranks contain negative success counts.
+\begin{normalsize}
+\begin{verbatim}
+def grid(j):
+    return 1 << (j - 1).bit_length()
+
+D = {(1, a): (-1, 0) for a in (0, 1)}
+for L in (1, 2, 4, 8, 16):
+    T = {}
+    def put(key, rank):
+        T[key] = max(T.get(key, rank), rank)
+    for (i, a), (w, c) in D.items():
+        u = grid(i)
+        gains = [0] if L < 4*u else [L//8]
+        if L == 4*u:
+            gains = [0, u]
+        for g in gains:
+            hit = (L == 4 and g == 1)
+            put((i, (a + g//u) % 2), (w + g, c - hit))
+        for (j, b), (z, d) in D.items():
+            v, s = grid(j), grid(i + j)
+            for x in range(a*u, 2*s, 2*u):
+                for y in range(b*v, 2*s, 2*v):
+                    t = round((x+y)/s)
+                    put((i+j, t % 2), (w+z+t*s-x-y, c+d))
+    D = T
+for s in (1, 2, 4, 8, 16, 32):
+    for q in (0, 1):
+        w, c = max(D[i, a] for i, a in D
+                   if grid(i) == s and a == q)
+        print(s, q, w, -c)
+\end{verbatim}
+\end{normalsize}
+In the witnesses below, integers are anchor residues modulo 64.
+Dots and stars have respective formal masses $1/8$ and $1/8+1/1024$.
+\begin{center}
+\begin{tabular}{c@{\qquad}l@{\qquad}l}
+\toprule
+Slots & Even target $0\bmod64$ & Odd target $32\bmod64$\\
+\midrule
+1--8   & \code{22 . . . 62 . 62 1} & \code{20 . . . * * * *}\\
+9--16  & \code{58 . 1 . 62 . 62 1} & \code{54 . 62 1 3 . 62 1}\\
+17--24 & \code{8 . . . * * * *} & \code{53 . . . 58 1 2 0}\\
+25--32 & \code{50 1 2 0 2 1 62 1} & \code{54 . 62 1 3 . 62 1}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Project each anchored pair sum to the grid for its combined count.
+Both plans have 18 anchors and one threshold attachment. The scores
+are 36 and 26. Shifting any anchor by a multiple of 64 shifts the root
+equally, since every ancestor grid divides 32 and keeps its parity.
+
+\section{A convexity obstruction at two bits and a one-bit case}\label{app:one}
+\subsection{A second obstruction}
+A midpoint obstruction already occurs at $p=2$ if we drop the
+equal-total requirement. Use one guard 6144 and the following lists,
+filling each to 32 leaves with copies of $1/128$.
+\[
+\begin{array}{c|l}
+ -&512,128,24,24,16,16,12,12,12,12,6,6\\
+ 0&512,128,96,24,16,12,12,6\\
+ +&512,128,96,96
+\end{array}
+\]
+Again the middle histogram is the midpoint. All fillers can be treated
+as zeros, since their subtree outputs are at most $32/128$ by
+monotonicity, below half the least upward spacing of the other leaves.
+In the outer rows the following orders in one 16-leaf half give 1024,
+with the guard in the other half. Here dots denote fillers.
+\[
+\begin{array}{c|rrrr|rrrr|rrrr|rrrr}
+ - &.&.&.&512&.&128&24&24&6&6&12&16&12&12&12&16\\
+ + &.&.&.&.&.&.&.&.&.&.&.&128&.&512&96&96
+\end{array}
+\]
+The guard then rounds upward to 8192. Each outer row also attains
+6144. Exchange the 512 in the display with the filler paired with
+the guard. The displayed half now returns 256 in both cases, and
+the guard absorbs both 512 and 256.
+
+In the middle row any subtree without the guard or 512 on at
+most eight positions has output at most 256. Pad shorter trees
+with zeros to height three. A pair of the five smallest nonfillers
+returns at most 32. Four positions with at most one of 128 and 96
+therefore return at most 128, since $128\oplus32=128$.
+With both large values in one four-leaf group it returns at most
+256 and the other group at most 64. Their join is at most 256.
+A guard sibling of size sixteen without 512 therefore returns at
+most 512. Within the guard sibling containing 512 every sibling
+on the path from 512 has size at most eight.
+
+On the path from 512 a direct jump to 1024 needs at least 384,
+which no such sibling attains. For the first jump to 768, a sibling
+of 128 gives a tie that rounds to 512, so the sibling must be at
+least 192. A further jump to 1024 needs a later sibling of at least
+128. The first sibling would then have size at most four and would
+consume both 128 and 96. The remaining five values cannot attain
+128 even in eight positions. A split of one and four gives at most
+$24+64$, and a split of two and three at most $32+64$, both below
+the midpoint 112. By monotonicity the same bound holds for subsets.
+Thus every sibling on the guard path is below 1024. The only root
+is 6144.
+
+\subsection{A model with one nontrivial splitting rule}
+Consider a separate model with positive powers of two and ties
+rounded to the upper power. This explicitly defines the tie rule
+at precision one. Its special structure permits a polynomial-time
+algorithm for both endpoints under unrestricted exponents.
+
+\begin{theorem}\label{th:one}
+For $n=2^h$ positive powers of two in this one-bit model, both
+extrema under free permutation are computable in polynomial bit time.
+\end{theorem}
+\begin{proof}
+Every join returns a value between the larger child and twice that
+child. Test each of the $h+1$ integer exponents $E$ between the
+maximum input exponent and that exponent plus $h$. The one-leaf
+case is immediate. We use upper bounds on both children to test the
+minimum. To test the maximum, a single child can meet a demand, so
+we allow a witness to use fewer than $n$ leaves.
+
+\paragraph{Testing whether the minimum is at most $2^E$.}
+A bound $2^e$ at a node permits either two children bounded by
+$2^{e-1}$, or one by $2^e$ and the other by $2^{e-2}$. These choices
+are exhaustive by the upward tie. At depth $t$ write a bound as
+$2^{E-t+b}$. An offset $b$ thus produces $(b,b)$ or $(b-1,b+1)$.
+Let $n_{t,b}$ count bounds and put
+$C_{t,i}=\sum_b n_{t,b}\max(b-i,0)$.
+At depth zero $C_{0,i}=\max(-i,0)$. At each depth fix $C_{t,i}$
+to $2^t\max(-i,0)$ for $|i|\ge t$, since the total offset is zero
+and no offset leaves $[-t,t]$. The exact transition constraints are
+\[
+        2C_{t,i}\le C_{t+1,i}\le C_{t,i-1}+C_{t,i+1}.
+\]
+Indeed, relative to the split $(b,b)$, the split $(b-1,b+1)$ adds
+one to $C_{t+1,b}$ and leaves every other coordinate unchanged.
+Conversely, the inequalities place $C_{t+1,i}-2C_{t,i}$ between
+zero and $C_{t,i-1}-2C_{t,i}+C_{t,i+1}=n_{t,i}$. At each offset
+$i$ choose that many parents to split asymmetrically. These choices
+are independent, so induction realizes every integer solution.
+
+For leaf exponents $e_j$ require
+$C_{h,i}-C_{h,i+1}\ge\#\{j:e_j-E+h>i\}$.
+The left side counts leaf bounds with offset greater than $i$,
+so the inequalities are necessary and sufficient for sorted matching.
+Reject
+$e_j>E$ first. It suffices to check $-h-1\le i\le h$, keeping
+the exterior values fixed. Each inequality bounds a variable from
+above by a nondecreasing function of the others, using integer floor
+for division by two. Initialize unfixed entries at $2nh$ and repeatedly
+lower offending entries to their caps. Reject if a fixed entry would
+have to decrease or a cap is negative. No feasible vector is ever
+excluded, since it remains coordinatewise below the iterates.
+There are $O(h^2)$ entries and each decreases at most $2nh$ times.
+
+\paragraph{Testing whether the maximum is at least $2^E$.}
+Consider a demand $D=2^{E-d}$ at cost $d$. If one child already
+meets $D$, retain that child and contract the edge. Otherwise both
+children are at most $D/2$ and their sum must reach $3D/4$.
+Consequently one must reach $D/2$ and the other at least $D/4$.
+These child demands at costs $d+1,d+2$ suffice because ties round up.
+
+Contraction leaves a binary tree of height at most $h$ with distinct
+input labels at its terminals. Conversely, extend each terminal at
+depth $t$ to a perfect subtree on $2^{h-t}$ positions. Put its
+assigned leaf in one position and fill the others with unused leaves.
+The subtree returns at least the assigned value, so the perfect tree
+meets the original demand.
+
+Let $x_d$ be the integer number of splits at cost $d$,
+$0\le d\le2h-2$, and set other counts to zero. Impose $0\le x_d\le n$.
+With $A_d=\#\{j:e_j\ge E-d\}$, terminal matching requires
+\[
+           1+\sum_{i=0}^{d-2}x_i-x_d\le A_d
+                    \qquad(0\le d\le2h).
+\]
+The left side counts all terminal demands through cost $d$, by
+telescoping their exact counts
+$\mathbf1_{d=0}+x_{d-1}+x_{d-2}-x_d$.
+
+It remains to enforce the depth bound. Introduce continuous
+$C_{d,t}\ge0$ for the cumulative number of splits at cost $d$ by
+depth $t$, for $0\le t<h$, with negative indices zero. Require
+\[
+ C_{d,t}\le x_d,\quad
+ C_{d,t}\le\mathbf1_{d=0}+C_{d-1,t-1}+C_{d-2,t-1},\qquad
+ C_{d,h-1}=x_d .
+\]
+The constraints are necessary. For sufficiency, process costs in
+increasing order and replace each $C_{d,t}$ by the minimum of its two
+upper bounds. Induction on $d$ shows that these new entries are
+integers, nondecreasing in $t$ and at least as large as the old
+entries. In particular $C_{d,h-1}=x_d$ still holds. At cost $d$ all
+arrivals have already been determined by smaller costs. Splitting the
+$x_d$ shallowest arrivals realizes the new cumulative counts, since
+the second upper bound counts arrivals by depth $t$. All remaining
+demands are terminal and can be filled by sorted matching.
+
+The program has $O(h^2)$ constraints and continuous variables.
+Only $2h-1$ variables require integrality. Its bit length is
+polynomial in the explicit input length $L$, since the exponents
+enter only through the counts $A_d$. The deterministic mixed-integer
+programming theorem of Luo~\cite[Theorem 1.1]{luo} gives
+$2^{O(h)}\operatorname{poly}(L)$ bit time, polynomial since $n=2^h$.
+\end{proof}
+
+The maximum test uses a unique minimal pair of child demands.
+At higher precision several incomparable pairs may suffice.
+For example, at $p=2$ a demand of four can use either $(3,1/2)$
+or $(2,3/2)$. Both pairs hit the midpoint, and neither dominates
+the other coordinatewise.
+
+\section{A paired training comparison on MNIST}\label{app:training}
+The explicit tree in Section~\ref{sec:gpu} sums positive inputs. A classifier also sums signed products. Here we ask
+whether the differences between two particular arrangements survive
+the final choice of a class. The communication topology stays fixed.
+
+We trained a $784$--$256$--$10$ ReLU classifier on MNIST.
+Each output logit sums 256 stored binary32 products before adding
+the bias. An index selection orders these products, using either the
+identity or one fixed permutation for all examples and classes.
+Both training paths use the same native sum. Each run uses PyTorch 2.12.1, CUDA 12.6 and two RTX A4000 GPUs on one host. We use
+DistributedDataParallel~\cite{ddp} with NCCL, two ranks, deterministic
+algorithms and TF32 disabled. We split each batch of 500 equally
+and made 240 updates over two epochs of 60000 examples with SGD
+(learning rate $0.05$, momentum $0.9$).
+
+Within each seed setting, the reference, an identical repeat and
+the permutation run shared initialization and sample order. We
+first ran one setting, then fixed four additional settings and
+retained all five. For initialization seed $i$, the permutation uses
+$i+1$ and the epochs use $i+2$ and $i+3$. All five settings reuse
+the same test images. For each frozen reference model we changed only
+the order of the same products on 10000 test images. Separately, we
+compared the trained models using the common identity order at test
+time. This removes the direct effect of changing the evaluation layout.
+
+\begin{center}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Changed frozen logits}
+ & \multicolumn{2}{c}{After training} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Seed & Native & Perfect & Parameters & Max logit gap & Accuracy\\
+\midrule
+1729&53223&53778&155412&$1.37\cdot10^{-3}$&92.96\%\\
+1739&54873&55053& 84839&$3.81\cdot10^{-6}$&93.21\%\\
+1749&55563&55144& 86884&$3.81\cdot10^{-6}$&92.93\%\\
+1759&54283&55044& 91185&$9.54\cdot10^{-6}$&93.10\%\\
+1769&54511&54856&172888&$1.48\cdot10^{-2}$&93.19\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+The table counts numerical differences among $100\,000$ logits and
+$203\,530$ parameters per setting. The maximum logit gap and accuracy
+use the common evaluation order. Both models had the stated accuracy.
+All repeat controls matched bitwise at steps 1, 120 and 240 and on
+the final test logits. The two ranks agreed at each checkpoint.
+No test image changed its predicted class in any comparison, including
+evaluation in each model's own training order.
+\newpage
+\paragraph{How large were the changes relative to the winning margin?}
+For a reference logit vector $z$ let $m$ be the difference between
+its largest and second largest entries. If the paired vector $z'$
+satisfies
+\[
+                        2\|z'-z\|_\infty<m,
+\]
+the winner cannot change. Its lead over any rival can decrease by
+at most the left side. We checked this sufficient condition after
+the experiment, using integer multiples of $2^{-149}$ for the saved
+binary32 values.
+
+With the model frozen, the inequality held for every image at all
+five seeds under each reduction method. Comparing the two trained
+models in the common order, it held in $49\,995$ of $50\,000$
+image and seed pairs. The five inconclusive cases all occurred at
+seed 1769. Direct comparison confirmed the same winner in each.
+This calculation concerns the two observed vectors per comparison.
+It gives no guarantee for untested permutations or new images.
+
+\section*{Disclosure of AI use}
+\phantomsection\addcontentsline{toc}{section}{Disclosure of AI use}
+OpenAI Codex contributed to the formulation, proof development,
+literature searches, simulation and experiment code, checks,
+diagrams, bibliography, drafting and internal review. The support,
+cutoff and probability arguments also draw on an AI-assisted
+research note supplied during this work. The diagrams
+are specified in the manuscript source.
+
+
+\phantomsection\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{99}
+\raggedright\setlength{\itemsep}{3pt}
+\bibitem{kao}
+\textsc{M.-Y. Kao and J. Wang},
+\href{https://doi.org/10.1137/S0097539798341594}{\emph{Linear-Time Approximation Algorithms for Computing Numerical Summation with Provably Small Errors}},
+SIAM J. Comput., 29 (2000), pp. 1568--1576.
+
+\bibitem{ieee}
+\textsc{IEEE},
+\href{https://doi.org/10.1109/IEEESTD.2019.8766229}{\emph{IEEE Standard for Floating-Point Arithmetic}},
+IEEE Std 754-2019, 2019.
+
+\bibitem{szasz}
+\textsc{A. Sz\'asz, B. B\'anhelyi and M. Jelasity},
+\href{https://proceedings.mlr.press/v267/szasz25a.html}{\emph{No Soundness in the Real World: On the Challenges of the Verification of Deployed Neural Networks}},
+ICML, PMLR 267, 58088--58105, 2025.
+
+\bibitem{followup}
+\textsc{A. Sz\'asz, B. B\'anhelyi and M. Jelasity},
+\href{https://neurips.cc/virtual/2026/poster/149794}{\emph{Towards Sound Verification of Deployed Neural Networks}},
+NeurIPS 2026, Section 4.1, Appendices B and F.
+
+\bibitem{gu}
+\textsc{Y. Gu, T. Wahl, M. Bayati and M. Leeser},
+\href{https://doi.org/10.1007/978-3-662-48096-0_43}{\emph{Behavioral Non-portability in Scientific Numeric Computing}},
+Euro-Par, LNCS 9233, 558--569, 2015.
+
+\bibitem{boldo}
+\textsc{S. Boldo and T. M. T. Nguyen},
+\href{https://doi.org/10.1007/s11334-011-0151-6}{\emph{Proofs of numerical programs when the compiler optimizes}},
+Innov. Syst. Softw. Eng., 7 (2011), pp. 151--160.
+
+\bibitem{monroe}
+\textsc{L. Monroe and V. Job},
+\href{https://arxiv.org/abs/2005.05387}{\emph{Computationally Inequivalent Summations and Their Parenthetic Forms}},
+arXiv:2005.05387, 2020.
+
+\bibitem{higham}
+\textsc{N. J. Higham},
+\href{https://doi.org/10.1137/0914050}{\emph{The Accuracy of Floating Point Summation}},
+SIAM J. Sci. Comput., 14 (1993), pp. 783--799.
+
+\bibitem{esp}
+\textsc{T. O. Espelid},
+\href{https://doi.org/10.1137/1037130}{\emph{On Floating-Point Summation}},
+SIAM Rev., 37 (1995), pp. 603--607.
+
+\bibitem{hallman}
+\textsc{E. Hallman and I. C. F. Ipsen},
+\href{https://doi.org/10.1007/s00211-023-01370-y}{\emph{Precision-aware deterministic and probabilistic error bounds for floating point summation}},
+Numer. Math., 155 (2023), pp. 83--119.
+
+\bibitem{casa}
+\textsc{S. Casacuberta, M. Shoemate, S. Vadhan and C. Wagaman},
+\href{https://arxiv.org/abs/2207.10635}{\emph{Widespread Underestimation of Sensitivity in Differentially Private Libraries and How to Fix It}},
+ACM CCS, 2022.
+
+\bibitem{pollard}
+\textsc{S. D. Pollard and B. Norris},
+\href{https://doi.org/10.1109/Correctness51934.2020.00011}{\emph{A Statistical Analysis of Error in MPI Reduction Operations}},
+IEEE/ACM Correctness, 49--57, 2020.
+
+\bibitem{xie}
+\textsc{P. Xie, Y. Gao, Y. Wang and J. Xue},
+\href{https://www.usenix.org/conference/atc25/presentation/xie}{\emph{Revealing Floating-Point Accumulation Orders in Software/Hardware Implementations}},
+USENIX ATC, 1425--1440, 2025.
+
+\bibitem{ahrens}
+\textsc{W. Ahrens, J. Demmel and H. D. Nguyen},
+\href{https://doi.org/10.1145/3389360}{\emph{Algorithms for Efficient Reproducible Floating Point Summation}},
+ACM Trans. Math. Software 46(3), Article 22, 2020.
+
+\bibitem{goodrich}
+\textsc{M. T. Goodrich and A. Eldawy},
+\href{https://doi.org/10.1145/2935764.2935779}{\emph{Parallel Algorithms for Summing Floating-Point Numbers}},
+SPAA, 13--22, 2016.
+
+\bibitem{gj}
+M. R. Garey and D. S. Johnson.
+\textit{Computers and Intractability: A Guide to the Theory of NP-Completeness}.
+W. H. Freeman, 1979. Section 4.2 and Appendix A3.1, problem SP15.
+
+\bibitem{tetris}
+\textsc{MIT Hardness Group, E. D. Demaine, H. Hall and J. Li},
+\href{https://arxiv.org/abs/2404.10712}{\emph{Tetris with Few Piece Types}},
+arXiv:2404.10712, 2024.
+
+\bibitem{bosboom}
+\textsc{J. Bosboom, E. D. Demaine, M. L. Demaine, A. Hesterberg, R. Kimball
+and J. Kopinsky},
+\href{https://arxiv.org/abs/1803.01176v2}{\emph{Path Puzzles: Discrete Tomography with a Path Constraint is Hard}},
+arXiv:1803.01176v2, 2019.
+
+\bibitem{orlin}
+\textsc{J. B. Orlin, A. S. Schulz and S. Sengupta},
+\href{https://doi.org/10.1016/j.disopt.2007.08.004}{\emph{$\epsilon$-optimization schemes and $L$-bit precision: Alternative perspectives for solving combinatorial optimization problems}},
+Discrete Optim., 5 (2008), pp. 550--561.
+
+\bibitem{mit26}
+\textsc{MIT Hardness Group, J. Brunner, E. D. Demaine, F. Frei, T. Gomez, M. Hecher, J. Li and J. Lynch},
+\href{https://arxiv.org/abs/2611.02650v2}{\emph{ETH is Dead, Long Live SH}},
+arXiv:2611.02650v2, November 2026.
+
+\bibitem{jr18}
+\textsc{C.-P. Jeannerod and S. M. Rump},
+\href{https://doi.org/10.1090/mcom/3234}{\emph{On relative errors of floating-point operations: Optimal bounds and applications}},
+Math. Comp., 87 (2018), pp. 803--819.
+
+\bibitem{rj14}
+\textsc{S. M. Rump and C.-P. Jeannerod},
+\href{https://www.tuhh.de/ti3/paper/rump/RuJea13.pdf}{\emph{Improved Backward Error Bounds for LU and Cholesky Factorizations}},
+SIAM J. Matrix Anal. Appl., 35 (2014), pp. 684--698.
+
+\bibitem{steel}
+\textsc{M. Steel and M. Charleston},
+\href{https://doi.org/10.1007/BF02460622}{\emph{Five surprising properties of parsimoniously colored trees}},
+Bull. Math. Biol., 57 (1995), pp. 367--375.
+
+\bibitem{boros}
+\textsc{E. Boros, K. Elbassioni, V. Gurvich and K. Makino},
+\href{https://doi.org/10.1090/crmp/048/02}{\emph{Generating Vertices of Polyhedra and Related Problems of Monotone Generation}},
+CRM Proceedings \& Lecture Notes 48, 15--43, 2009.
+
+\bibitem{koza}
+\textsc{A. Kozachinskiy},
+\href{https://doi.org/10.1007/s00224-019-09923-1}{\emph{Recognizing Read-Once Functions from Depth-Three Formulas}},
+Theory Comput. Syst., 64 (2020), pp. 3--16.
+
+\bibitem{ddp}
+\textsc{S. Li, Y. Zhao, R. Varma, O. Salpekar, P. Noordhuis, T. Li,
+A. Paszke, J. Smith, B. Vaughan, P. Damania and S. Chintala},
+\href{https://arxiv.org/abs/2006.15704}{\emph{PyTorch Distributed: Experiences on Accelerating Data Parallel Training}},
+arXiv:2006.15704, 2020.
+
+\bibitem{luo}
+\textsc{J. Luo},
+\href{https://arxiv.org/abs/2612.22721}{\emph{Integer Programming in Deterministic Singly Exponential Time}},
+arXiv:2612.22721, 2026.
+\end{thebibliography}
+\end{document}
