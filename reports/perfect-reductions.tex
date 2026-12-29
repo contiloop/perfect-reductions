@@ -92,14 +92,15 @@ subtotal at $v$ gives
  \sum_{v\ {\rm internal}}|S_v|=h\sum_i x_i
 \end{equation}
 for \emph{every} layout. The first-order cost used to choose a summation
-tree~\cite{kao} is constant on the entire search space.
+tree~\cite[Section~1]{kao} is constant on the entire search space.
 
 \subsection{What the verifier knows}
 Let $n=2^h$ and let $X$ consist of $n$ labeled positive binary
 floating-point numbers with $p\ge2$ significand bits. Equal values
 retain distinct labels. The leaves of a perfect binary tree all have
 depth $h$. At each level we add adjacent pairs and round each sum
-once by $\rn$, round-to-nearest with ties to even~\cite{ieee}. We
+once by $\rn$, round-to-nearest with ties to even
+\cite[Clauses 4.3.1 and 5.4.1]{ieee}. We
 assume enough exponent range for all intermediate results. Complexity
 bounds use explicit significands and signed binary exponents.
 
@@ -234,38 +235,54 @@ yet can check both clause satisfaction and consistency when paired
 leaves are linked across distant subtrees.
 
 \subsection{Relation to earlier work}
-Sz\'asz, B\'anhelyi and Jelasity~\cite[Section 6.3]{szasz} conjecture
-hardness of optimizing an evaluated expression tree in the context
-of deployed neural networks. We study a specified perfect shape.
-Hardness for one choice of feasible trees does not formally imply
-hardness for the other. Their follow-up~\cite[Proposition 1, Eq.~(4)]{followup}
-uses backward error to enclose all evaluations. Its Appendix~F gives
-a useful test. For $1,1,2^{53},-2^{53}$ in binary64 the outward-rounded
-interval is $[-18,23]$. Enumerating all trees gives $\{0,1,2\}$,
-but fixing the perfect shape gives $\{1,2\}$. Indeed pairing the
-units gives 2, and separating them loses the unit next to $2^{53}$
-while $1-2^{53}$ is exact. At tolerance one the perfect tree is safe
-and the unrestricted tree family is unsafe. Our hardness results
-require no negative operands. Kao and Wang~\cite[Theorem 2.11]{kao}
-minimize a first-order cost for inputs of mixed signs.
-Equation~\eqref{eq:proxy} removes that objective as a source of
-hardness here. Gu et al.~\cite[Eq.~(7)]{gu} optimize over contiguous
-splits of a fixed order. Boldo and Nguyen~\cite{boldo} allow arbitrary
-pair selection and give sufficient numerical guarantees.
-Monroe and Job~\cite[Proposition 34]{monroe} enumerate inequivalent
-parenthetic forms. Their count is independent of a prescribed numerical
-output.
+Sz\'asz, B\'anhelyi and Jelasity~\cite[Section~6.3]{szasz} conjecture
+that finding an expression tree that maximizes or minimizes the
+floating-point output is NP-hard. Theorem~\ref{th:main} fixes the shape
+of that tree. Changing the set of feasible trees can change both
+extrema, so hardness in one model does not imply hardness in the other.
 
-Classical estimates for pairwise summation and general trees
-\cite{higham,esp,hallman} bound errors over classes of computations.
-Casacuberta et al.~\cite{casa} study sensitivity to changes in the data
-and the role of ordering. Here even the multiset is fixed.
-Empirical studies of MPI reductions~\cite{pollard} and methods for
-inferring accumulation order~\cite{xie} motivate separating an observed
-order from all permitted layouts. Reproducible accumulators
-\cite{ahrens} and parallel exact summation~\cite{goodrich} change the
-arithmetic used to compute the sum. Our verifier is given ordinary
-rounded addition at every node.
+Their subsequent inner-product bound~\cite[Proposition~1, Eq.~(4)]{followup}
+encloses all expression trees. Consider their binary64 example
+$1,1,2^{53},-2^{53}$~\cite[Appendix~F, Eqs.~(24)--(26)]{followup}.
+They report the outward-rounded interval $[-18,23]$. Enumerating
+all permutations and parenthesizations gives $\{0,1,2\}$. On the
+perfect tree only $\{1,2\}$ occur. Pairing the units gives 2.
+Separating them loses the unit next to $2^{53}$ while $1-2^{53}$
+is exact. The worst absolute error is one on the perfect tree and two with
+unrestricted shapes.
+
+Kao and Wang~\cite[Theorem~2.11]{kao} prove that minimizing a
+first-order error bound is NP-hard for mixed signs. Their cost in
+\eqref{eq:proxy} is constant on our positive instances. The recurrence
+of Gu et al.~\cite[Eq.~(7) and Lemma~2]{gu} minimizes a sum by
+splitting each interval of a fixed sequence into two adjacent intervals.
+Boldo and Nguyen~\cite[Algorithm~1 and Theorem~2]{boldo} allow
+arbitrary pair selection and give sufficient conditions for
+transferring an error guarantee across orders.
+Monroe and Job~\cite[Corollary~4]{monroe} count summations up to
+exchanges of children. Different classes can give the same rounded
+root, as in our four-leaf example.
+
+Higham~\cite[Eq.~(3.6)]{higham} bounds the error of pairwise summation
+using the number of levels. Espelid~\cite{esp} relates the error to
+exact intermediate sums and leaf depths. Hallman and Ipsen~\cite{hallman}
+derive deterministic bounds and probabilistic bounds under assumptions
+on the rounding errors. Our probability space consists of permutations.
+Rounding is deterministic conditional on the layout.
+
+Casacuberta et al.~\cite[Theorem~5.9 of the extended version]{casa}
+construct two orders of the same multiset with different sequential
+sums. Here the decision problem asks whether any permutation changes
+the root of a given perfect tree. Pollard and Norris~\cite{pollard}
+sample reduction trees to study error in MPI reductions. Xie et al.~\cite[Algorithm~2]{xie}
+use test inputs to infer the accumulation order of an implementation.
+Section~\ref{sec:gpu} illustrates why the choice of tree matters even
+when two implementations have similar exception counts.
+
+Ahrens et al.~\cite[Theorem~4.3]{ahrens} establish reproducibility
+for a binned sum. Goodrich and
+Eldawy~\cite[Theorem~2]{goodrich} use sparse superaccumulators to
+obtain a faithfully rounded sum in parallel. We keep ordinary rounded addition at every node.
 
 \section{How an extremal layout encodes a partition}\label{sec:anchor}
 We first prove the endpoint claims of Theorem~\ref{th:main}.
@@ -275,7 +292,7 @@ that attaining the bound forces designated small inputs into groups
 of four. Section~\ref{sec:guard} uses this bound on a subtree whose
 inputs depend on the permutation.
 
-In \textsc{3-Partition}~\cite{gj}, the $3m$ positive integers $a_i$
+In \textsc{3-Partition}~\cite[Theorem~4.4 and SP15]{gj}, the $3m$ positive integers $a_i$
 have sum $mK$ and satisfy $K/4<a_i<K/2$. We ask whether they split
 into $m$ triples of sum $K$. We use the strongly NP-complete
 restriction to polynomially bounded integers. Set
@@ -802,9 +819,8 @@ upper endpoint is $(1+\delta)S$, with
 $\delta=n\mu/(1-n\mu)$ and $\mu=2^{1-p}$ when $n\mu<1$.
 On a no-instance with $e=1$ the sharp radius is one, whereas even the
 real enclosure has radius $\delta S\ge n\mu\Delta R=nU$.
-This separation holds before any outward rounding. It concerns
-worst-case tightness and is compatible with the empirical results
-on seven networks in~\cite[Section 5]{followup}.
+The gap therefore persists even if the interval endpoints are
+computed exactly.
 
 \section{Counting layouts and the limits of sampling}\label{sec:count}
 Several arrangements of the anchors can attain the same extremum.
@@ -814,17 +830,20 @@ active leaves have the same value.
 
 \begin{proof}[Proof of Theorem~\ref{th:count}]
 Let $P_3$ count partitions of the $3m$ labeled items into unordered
-triples, with no order on the triples themselves. Counting these
-partitions is $\shp$-hard even for distinct polynomially bounded
-integers by the parsimonious reductions from \textsc{3-Sat}
-in~\cite[Theorem 3.3]{tetris} (see also~\cite{bosboom}).
+triples, with no order on the triples themselves. Counting satisfying
+assignments of positive 1-in-3 SAT is $\shp$-hard
+\cite[Lemma~2.1]{bosboom}. Steps 2--4 in the proof of Theorem~3.3
+of the preprint~\cite{tetris} preserve the number of solutions and
+produce a \textsc{3-Partition} instance with distinct positive integers
+of polynomial magnitude. Since the integers are distinct, their
+values identify the labels uniquely. If the total differs from
+$mK$, we return zero immediately.
 We enforce the strict size bounds by adding $c=4(K+\max_i a_i)$
 to every item and $3c$ to $K$. This preserves distinctness and every
 triple equation.
 
 Set $n=2N=64M$. Let $Q$ count permutations attaining $F+U$.
-For the second query,
-replace every active code by zero, keeping all labels and all
+For the second query, replace every active code by zero, keeping all labels and all
 parameters, including $B,P,Z$, fixed. The old codes sum to zero,
 so $S_w$ and the exact total stay unchanged. Write $Q_0$ for the
 count in this calibrated instance.
@@ -882,14 +901,14 @@ At $e=0$ the mean square error under uniform permutations is
 $U^2Q/n!$. Its exact evaluation is therefore $\shp$-hard.
 
 \subsection{What repeated agreement can establish}\label{sec:detect}
-Exchanging the children of any internal node preserves the rounded
-root because addition is commutative. There are $2^{n-1}$ distinct ways to
-orient the tree. Indeed, either child may come first at the root,
-and the two subtrees can be oriented independently. Distinct choices
-give distinct layouts because the leaves carry distinct labels.
-These orientations partition the permutations into classes of size
-$2^{n-1}$, even when input values repeat. Thus each output count is
-a multiple of $2^{n-1}$. In particular a reduction that preserved
+For a perfect tree the symmetry count of Monroe and Job
+\cite[Corollary~4 and Proposition~34, Case~1]{monroe} gives
+$n!/2^{n-1}$ classes of labeled layouts under child exchanges.
+At each of the $n-1$ internal nodes, either child may come first.
+All $2^{n-1}$ choices within a class give distinct layouts because
+the labels are distinct, even when values repeat. Commutativity
+preserves the rounded root throughout each class. Every output
+count is therefore a multiple of $2^{n-1}$. In particular a reduction that preserved
 arbitrary counts exactly could never represent a count of three.
 The ratio in~\eqref{eq:count} cancels these symmetries along with
 the unknown multiplicity of anchor placements.
@@ -935,20 +954,24 @@ suffice.
 \end{proof}
 
 \subsection{Dependence on precision}
-The construction in Theorem~\ref{th:main} increases the significand width.
-The distinction between fixed and logarithmic precision also arises
-for exact packing of precision-restricted numbers~\cite{orlin}.
-Our reductions give a conditional time bound without invoking the
-original Exponential Time Hypothesis (see~\cite{mit26} for the
-distinction). If reproducibility took total deterministic time
+Orlin, Schulz and Sengupta~\cite[Section~2.3, Theorem~2.15]{orlin}
+give a strongly polynomial algorithm for exact \textsc{3-Partition}
+at fixed input precision. The problem remains NP-complete at
+logarithmic precision.
+Their precision limits the significands of the input integers.
+In Theorem~\ref{th:main}, $p$ also governs each intermediate addition.
+
+If reproducibility took total deterministic time
 $L^{2^{o(p)}}$ on $L$ input bits, every language in $\np$ would lie in
 $\bigcap_{\delta>0}\mathrm{DTIME}(2^{s^\delta})$ for source length $s$.
 Indeed a polynomial reduction to the strong source followed by
 Theorem~\ref{th:main} and complementation has $L\le s^{O(1)}$ and
 $p=O(\log s)$. The logarithm of the total running time is therefore
-at most $2^{o(\log s)}O(\log s)=s^{o(1)}$. Excluding this containment requires a stronger
-assumption than $\mathrm P\ne\np$. An arbitrary prefactor depending
-on $p$ is outside the implication.
+at most $2^{o(\log s)}O(\log s)=s^{o(1)}$. In particular, CNF
+satisfiability would have a deterministic $O(2^{\sqrt{s}})$ algorithm,
+contrary to the Satisfiability Hypothesis as stated
+in~\cite[p.~2]{mit26}. This conditional bound concerns total time.
+It allows no arbitrary prefactor depending on $p$.
 
 
 \section{How many answers can be observed?}\label{sec:height}
@@ -979,7 +1002,7 @@ For $h=1$ both maxima equal one.
 \end{theorem}
 \begin{proof}
 For adjacent positive floats $a,a+d$ we have $H/2\le a/d\le H-1$.
-The sharp one-operation estimate~\cite[Table 1]{jr18} follows by
+The sharp one-operation estimate~\cite[Table~1 and Theorem~3.1]{jr18} follows by
 maximizing relative error at the midpoint. Its magnitude is at most
 $d/(2a+d)\le\eta=1/(H+1)$. Expanding along the paths of nonnegative
 inputs gives
@@ -1336,11 +1359,13 @@ the event is their minimum output.
 \end{proof}
 
 \paragraph{Two exact binary64 examples.}
-The recursive input of Rump and Jeannerod~\cite[p.~696]{rj14},
-used there to study errors with a different tie rule, takes only
-$s=1$ in~\eqref{eq:pair}. With target one it has $\binom hj$ copies
-of $H^{-j}$ for $0\le j\le h$. For ties to even the probability
-of returning one is
+Rump and Jeannerod~\cite[p.~696]{rj14} study pairwise summation
+with ties rounded away from zero. Their construction starts with one
+and repeatedly appends a copy of the current list scaled by $1/H$.
+After $h$ steps the list contains $\binom hj$ copies of $H^{-j}$
+for $0\le j\le h$. This is the case $s=1$ in~\eqref{eq:pair} at
+every scale. With ties to even, Theorem~\ref{th:tight} gives the
+probability of returning one under a uniform permutation as
 \[
                  \frac{2^{n-1}}{n!}\prod_{j=0}^h\left(\binom hj\right)! ,
 \]
@@ -1504,15 +1529,17 @@ as $2^j(b+a)$ for $a\in\{-1,0,1\}$. The parent combines offsets by
                 a\star a'=\operatorname{sgn}(a+a').
 \]
 Indeed the normalized average is either exact or a half-integer,
-and either tie rounds away from odd $b$. This is the two-state Fitch
-rule under the identification of $-$ and $+$ with singletons and
-$0$ with their union. The minimum winning count for a two-color
-perfect tree is the Fibonacci result of Steel and Charleston
-\cite[p.~372]{steel}. We require the whole tradeoff when the number
-of neutral leaves is also prescribed.
+and either tie rounds away from odd $b$. Under the two-state Fitch
+rule the offsets $-$ and $+$ represent singleton sets and $0$
+represents their union.
 
-The signs $-,0,+$ below refer to offsets. A neutral leaf has value
-$b$. Write $F_1=F_2=1$ and $F_{i+2}=F_{i+1}+F_i$. Let $A_h(k)$ be
+Write $F_1=F_2=1$ and $F_{i+2}=F_{i+1}+F_i$. With only two leaf
+colors, Steel and Charleston~\cite[Theorem~2 and Eq.~(v), pp.~372--373]{steel}
+give the minimum counts for a singleton or an ambiguous root.
+Their sequence starts at $f_1=2$, $f_2=3$, so $f_h=F_{h+2}$ in our
+notation. We also allow a prescribed number of neutral leaves.
+
+A neutral leaf has value $b$. Let $A_h(k)$ be
 the largest number of minus leaves that permit a positive root with
 at most $k$ plus leaves and all remaining offsets neutral. Put
 $A_h(0)=-1$.
@@ -1596,16 +1623,21 @@ endpoint after normalization. A single occurrence of that endpoint
 then forces the root under any placement.
 
 \subsection{One fixed matching of permitted swaps}\label{sec:switch}
-We realize the occurrence construction of Boros et al.\
-\cite[Appendix A.2.2, Proposition A.5]{boros} by rounded addition.
-Related complementary-pair hardness appears in
-Kozachinskiy~\cite[Theorem 3]{koza}. A CNF formula is satisfiable
-exactly when one can select at least one literal in every clause
-without selecting both polarities of any variable. Such a selection
-extends to a satisfying assignment. Conversely, one may select all
-true literals of a satisfying assignment. We implement these two
-checks in separate halves of a perfect tree. Each switch records
-one choice in both halves.
+We implement the literal-occurrence construction of Boros et al.\
+\cite[Appendix~A.2.2, pp.~37--38]{boros} by rounded addition.
+A CNF formula is satisfiable exactly when one can select at least
+one literal in every clause without selecting both polarities of any variable.
+Each such selection extends to a satisfying assignment. Conversely,
+one may select all true literals of a satisfying assignment.
+
+The consistency check forbids pairs of simultaneous selections.
+Kozachinskiy~\cite[Theorem~3 of the preprint]{koza}
+proves that testing the validity of
+$\Psi\Rightarrow\bigvee_i(x_i\land y_i)$ is $\cnp$-complete for
+depth-three read-once monotone formulas $\Psi$. Here $x_i$ and
+$y_i$ are distinct variables. In our construction, one half of
+the tree checks consistency and the other checks clause coverage.
+Each switch records one choice in both halves.
 
 Encode false and true as $(-,0)$ in the low encoding and $(0,+)$ in
 the high encoding. The operation $\star$ implements AND in the low
@@ -1696,13 +1728,13 @@ swaps no polynomial-time $o(\sqrt n)$-factor estimate exists
 unless $\mathrm P=\np$.
 
 \paragraph{Counting and rarity at fixed precision.}
-Counting solutions of positive 1-in-3 SAT is $\shp$-hard
-\cite[Lemma 2.1]{bosboom}, \cite[proof of Theorem 3.3]{tetris}.
-We may assume three distinct variables per clause. If needed,
-the exact-one triples $(a,u,v),(a,u,w),(a,v,w)$ on fresh variables
-uniquely force $a=1$ and $u=v=w=0$. Replace a repeated occurrence
-of $x$ with a fresh $z$ and add $(x,t,u),(z,t,u)$ with a fresh $t$.
-This forces $z=x$ with a unique extension.
+We start with the $\shp$-hard problem of counting satisfying assignments
+to positive 1-in-3 SAT~\cite[Lemma~2.1]{bosboom}. We can require
+three distinct variables in each clause. On fresh variables the
+three exact-one constraints $(a,u,v)$, $(a,u,w)$ and $(a,v,w)$
+uniquely force $a=1$ and $u=v=w=0$. Replace each repeated occurrence
+of $x$ by a fresh $z$ and add $(x,t,u)$ and $(z,t,u)$ with a fresh
+$t$. This forces $z=x$ with a unique extension.
 
 Include one ordinary clause $(x_i\vee\neg x_i)$ for each variable
 so every accepting selection determines its assignment. Replace
@@ -1883,6 +1915,7 @@ The \href{https://github.com/contiloop/perfect-reductions}{companion
 repository} contains the source, integer reference computations,
 enumeration tests and scripts for the device experiments.
 
+\clearpage
 \appendix
 \section{A reproducible certificate for 32 leaves}\label{app:base}
 This Python check enumerates child values modulo twice the parent
@@ -2091,7 +2124,7 @@ The program has $O(h^2)$ constraints and continuous variables.
 Only $2h-1$ variables require integrality. Its bit length is
 polynomial in the explicit input length $L$, since the exponents
 enter only through the counts $A_d$. The deterministic mixed-integer
-programming theorem of Luo~\cite[Theorem 1.1]{luo} gives
+programming theorem of Luo~\cite[Theorem~1.1]{luo} gives
 $2^{O(h)}\operatorname{poly}(L)$ bit time, polynomial since $n=2^h$.
 \end{proof}
 
@@ -2106,14 +2139,17 @@ The explicit tree in Section~\ref{sec:gpu} sums positive inputs. A classifier al
 whether the differences between two particular arrangements survive
 the final choice of a class. The communication topology stays fixed.
 
-We trained a $784$--$256$--$10$ ReLU classifier on MNIST.
+We trained a ReLU classifier with 784 inputs, 256 hidden units and
+10 outputs on MNIST~\cite[Section~III.A]{mnist}.
 Each output logit sums 256 stored binary32 products before adding
 the bias. An index selection orders these products, using either the
 identity or one fixed permutation for all examples and classes.
-Both training paths use the same native sum. Each run uses PyTorch 2.12.1, CUDA 12.6 and two RTX A4000 GPUs on one host. We use
-DistributedDataParallel~\cite{ddp} with NCCL, two ranks, deterministic
-algorithms and TF32 disabled. We split each batch of 500 equally
-and made 240 updates over two epochs of 60000 examples with SGD
+Both training paths use the same native sum. We synchronized gradients
+with PyTorch DistributedDataParallel~\cite[Sections~3.2--3.3]{ddp}.
+The experiments used PyTorch 2.12.1, CUDA 12.6 and two RTX A4000 GPUs on one
+host with NCCL and two ranks. We enabled deterministic algorithms
+and disabled TF32. We split each batch of 500 equally between ranks
+and made 240 updates over two epochs of $60\,000$ examples with SGD
 (learning rate $0.05$, momentum $0.9$).
 
 Within each seed setting, the reference, an identical repeat and
@@ -2122,7 +2158,7 @@ first ran one setting, then fixed four additional settings and
 retained all five. For initialization seed $i$, the permutation uses
 $i+1$ and the epochs use $i+2$ and $i+3$. All five settings reuse
 the same test images. For each frozen reference model we changed only
-the order of the same products on 10000 test images. Separately, we
+the order of the same products on $10\,000$ test images. Separately, we
 compared the trained models using the common identity order at test
 time. This removes the direct effect of changing the evaluation layout.
 
@@ -2149,6 +2185,7 @@ All repeat controls matched bitwise at steps 1, 120 and 240 and on
 the final test logits. The two ranks agreed at each checkpoint.
 No test image changed its predicted class in any comparison, including
 evaluation in each model's own training order.
+
 \newpage
 \paragraph{How large were the changes relative to the winning margin?}
 For a reference logit vector $z$ let $m$ be the difference between
@@ -2169,16 +2206,6 @@ image and seed pairs. The five inconclusive cases all occurred at
 seed 1769. Direct comparison confirmed the same winner in each.
 This calculation concerns the two observed vectors per comparison.
 It gives no guarantee for untested permutations or new images.
-
-\section*{Disclosure of AI use}
-\phantomsection\addcontentsline{toc}{section}{Disclosure of AI use}
-OpenAI Codex contributed to the formulation, proof development,
-literature searches, simulation and experiment code, checks,
-diagrams, bibliography, drafting and internal review. The support,
-cutoff and probability arguments also draw on an AI-assisted
-research note supplied during this work. The diagrams
-are specified in the manuscript source.
-
 
 \phantomsection\addcontentsline{toc}{section}{References}
 \begin{thebibliography}{99}
@@ -2201,7 +2228,7 @@ ICML, PMLR 267, 58088--58105, 2025.
 \bibitem{followup}
 \textsc{A. Sz\'asz, B. B\'anhelyi and M. Jelasity},
 \href{https://neurips.cc/virtual/2026/poster/149794}{\emph{Towards Sound Verification of Deployed Neural Networks}},
-NeurIPS 2026, Section 4.1, Appendices B and F.
+NeurIPS, 2026.
 
 \bibitem{gu}
 \textsc{Y. Gu, T. Wahl, M. Bayati and M. Leeser},
@@ -2235,8 +2262,9 @@ Numer. Math., 155 (2023), pp. 83--119.
 
 \bibitem{casa}
 \textsc{S. Casacuberta, M. Shoemate, S. Vadhan and C. Wagaman},
-\href{https://arxiv.org/abs/2207.10635}{\emph{Widespread Underestimation of Sensitivity in Differentially Private Libraries and How to Fix It}},
-ACM CCS, 2022.
+\href{https://doi.org/10.1145/3548606.3560708}{\emph{Widespread Underestimation of Sensitivity in Differentially Private Libraries and How to Fix It}},
+ACM CCS, 2022, pp.~471--484.
+\href{https://arxiv.org/abs/2207.10635v2}{Extended version arXiv:2207.10635v2}.
 
 \bibitem{pollard}
 \textsc{S. D. Pollard and B. Norris},
@@ -2259,20 +2287,22 @@ ACM Trans. Math. Software 46(3), Article 22, 2020.
 SPAA, 13--22, 2016.
 
 \bibitem{gj}
-M. R. Garey and D. S. Johnson.
-\textit{Computers and Intractability: A Guide to the Theory of NP-Completeness}.
-W. H. Freeman, 1979. Section 4.2 and Appendix A3.1, problem SP15.
-
-\bibitem{tetris}
-\textsc{MIT Hardness Group, E. D. Demaine, H. Hall and J. Li},
-\href{https://arxiv.org/abs/2404.10712}{\emph{Tetris with Few Piece Types}},
-arXiv:2404.10712, 2024.
+\textsc{M. R. Garey and D. S. Johnson},
+\emph{Computers and Intractability: A Guide to the Theory of NP-Completeness},
+W. H. Freeman, 1979. Section~4.2 and Appendix~A3.2, problem SP15.
 
 \bibitem{bosboom}
 \textsc{J. Bosboom, E. D. Demaine, M. L. Demaine, A. Hesterberg, R. Kimball
 and J. Kopinsky},
-\href{https://arxiv.org/abs/1803.01176v2}{\emph{Path Puzzles: Discrete Tomography with a Path Constraint is Hard}},
-arXiv:1803.01176v2, 2019.
+\href{https://doi.org/10.1007/s00373-019-02092-5}{\emph{Path Puzzles: Discrete Tomography with a Path Constraint is Hard}},
+Graphs Combin., 36 (2020), pp.~251--267.
+\href{https://arxiv.org/abs/1803.01176v2}{Preprint arXiv:1803.01176v2} (2019).
+
+\bibitem{tetris}
+\textsc{MIT Hardness Group, E. D. Demaine, H. Hall and J. Li},
+\href{https://doi.org/10.1016/j.tcs.2025.115581}{\emph{Tetris with Few Piece Types}},
+Theoret. Comput. Sci., 1059 (2026), 115581.
+\href{https://arxiv.org/abs/2404.10712v1}{Preprint arXiv:2404.10712v1} (2024).
 
 \bibitem{orlin}
 \textsc{J. B. Orlin, A. S. Schulz and S. Sengupta},
@@ -2291,7 +2321,7 @@ Math. Comp., 87 (2018), pp. 803--819.
 
 \bibitem{rj14}
 \textsc{S. M. Rump and C.-P. Jeannerod},
-\href{https://www.tuhh.de/ti3/paper/rump/RuJea13.pdf}{\emph{Improved Backward Error Bounds for LU and Cholesky Factorizations}},
+\href{https://doi.org/10.1137/130927231}{\emph{Improved Backward Error Bounds for LU and Cholesky Factorizations}},
 SIAM J. Matrix Anal. Appl., 35 (2014), pp. 684--698.
 
 \bibitem{steel}
@@ -2307,17 +2337,23 @@ CRM Proceedings \& Lecture Notes 48, 15--43, 2009.
 \bibitem{koza}
 \textsc{A. Kozachinskiy},
 \href{https://doi.org/10.1007/s00224-019-09923-1}{\emph{Recognizing Read-Once Functions from Depth-Three Formulas}},
-Theory Comput. Syst., 64 (2020), pp. 3--16.
+Theory Comput. Syst., 64 (2020), pp.~3--16.
+\href{https://arxiv.org/abs/1802.03815v2}{Preprint arXiv:1802.03815v2}.
+
+\bibitem{luo}
+\textsc{J. Luo},
+\href{https://arxiv.org/abs/2612.22721v1}{\emph{Integer Programming in Deterministic Singly Exponential Time}},
+arXiv:2612.22721v1, 2026.
+
+\bibitem{mnist}
+\textsc{Y. LeCun, L. Bottou, Y. Bengio and P. Haffner},
+\href{https://doi.org/10.1109/5.726791}{\emph{Gradient-Based Learning Applied to Document Recognition}},
+Proc. IEEE, 86 (1998), pp.~2278--2324.
 
 \bibitem{ddp}
 \textsc{S. Li, Y. Zhao, R. Varma, O. Salpekar, P. Noordhuis, T. Li,
 A. Paszke, J. Smith, B. Vaughan, P. Damania and S. Chintala},
-\href{https://arxiv.org/abs/2006.15704}{\emph{PyTorch Distributed: Experiences on Accelerating Data Parallel Training}},
-arXiv:2006.15704, 2020.
-
-\bibitem{luo}
-\textsc{J. Luo},
-\href{https://arxiv.org/abs/2612.22721}{\emph{Integer Programming in Deterministic Singly Exponential Time}},
-arXiv:2612.22721, 2026.
+\href{https://doi.org/10.14778/3415478.3415530}{\emph{PyTorch Distributed: Experiences on Accelerating Data Parallel Training}},
+Proc. VLDB Endow., 13 (2020), pp.~3005--3018.
 \end{thebibliography}
 \end{document}
